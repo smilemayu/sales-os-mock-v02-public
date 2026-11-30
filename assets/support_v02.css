@@ -1,0 +1,99 @@
+/* 管理職ダッシュボード統合モック v0.2：今日の支援一覧（S3-8）と支援詳細（S3-9）の追加スタイル。
+ * mock.css・support.css（v0.1 と同一）は変更せず、このファイルで上書き・追加する。 */
+:root {
+  --panel-w: 440px;
+  --fact-ink: #0f4c81;
+  --fact-bg: #eef6ff;
+  --fact-line: #9cc3eb;
+  --ex-ink: #6b21a8;
+  --ex-bg: #faf5ff;
+  --ex-line: #c4a5f0;
+}
+.v20 { font-size: 10px; color: #fff; background: #0f766e; border-radius: 4px; padding: 0 5px; font-weight: 700; }
+
+/* 事実と参考例の見分け：事実＝青・実線、参考例＝紫・点線。文字のラベルでも区別する */
+.fact-tag, .ex-tag, .sample-tag, .hypo-tag { display: inline-block; font-size: 11px; font-weight: 700; border-radius: 4px; padding: 0 6px; white-space: nowrap; line-height: 1.7; }
+.fact-tag { color: var(--fact-ink); background: var(--fact-bg); border: 1px solid var(--fact-line); }
+.ex-tag { color: var(--ex-ink); background: var(--ex-bg); border: 1px dashed var(--ex-line); }
+.sample-tag { color: #9a3412; background: #fff7ed; border: 1px dashed #fdba74; }
+.hypo-tag { color: var(--ex-ink); background: var(--ex-bg); border: 1px dashed var(--ex-line); }
+
+.cycle-strip { display: flex; align-items: stretch; gap: 4px; flex-wrap: wrap; margin: 8px 0 6px; }
+.cycle-strip .cy { border: 1px solid var(--line-2); border-radius: 8px; padding: 2px 10px; font-size: 12px; font-weight: 700; color: var(--ink-3); background: #fff; display: flex; flex-direction: column; line-height: 1.35; }
+.cycle-strip .cy small { font-size: 11px; font-weight: 400; }
+.cycle-strip .cy.on { color: var(--accent); border-color: #93c5fd; background: var(--accent-soft); }
+.cycle-strip .cy-ar { align-self: center; color: var(--ink-3); }
+.cycle-strip.small .cy { padding: 1px 8px; }
+
+.s38-ctl { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 4px 0; }
+.s38-ctl label { font-size: 13px; font-weight: 700; color: var(--ink-2); }
+.s38-ctl .note { flex: 1 1 320px; }
+.legend2 { display: flex; gap: 6px 18px; flex-wrap: wrap; font-size: 12px; color: var(--ink-2); margin: 4px 0 8px; }
+.legend2 > span { display: inline-flex; gap: 6px; align-items: center; }
+
+/* 一覧：4項目。文字は13〜14px を保ち、行の中で折り返す */
+.suplist2 { table-layout: fixed; }
+.suplist2 col.c1 { width: 17%; }
+.suplist2 col.c2 { width: 31%; }
+.suplist2 col.c3 { width: 23%; }
+.suplist2 col.c4 { width: 29%; }
+.suplist2 th { white-space: normal; }
+.suplist2 td, .suplist2 td.l { white-space: normal; vertical-align: top; padding: 8px 8px; }
+.suplist2 .sname { font-weight: 700; font-size: 15px; }
+.suplist2 .line { font-size: 12px; color: var(--ink-2); margin-top: 3px; }
+.suplist2 .ai-line { display: inline-flex; gap: 4px; align-items: center; flex-wrap: wrap; }
+.suplist2 .btn-detail { margin-top: 6px; white-space: nowrap; }
+.suplist2 tr.open td { background: var(--accent-soft); }
+.suplist2 tr.open.sel td { background: var(--select-soft); }
+.suplist2 .selnote { font-size: 12px; margin-top: 4px; color: var(--ink-3); }
+.pm-row { display: grid; grid-template-columns: minmax(84px, 1.2fr) auto auto; gap: 0 10px; align-items: baseline; font-size: 13px; padding: 2px 0; border-bottom: 1px dotted var(--line); }
+.pm-row .pm-name { font-weight: 700; }
+.pm-row .pm-val { white-space: nowrap; }
+.pm-row .pm-st { grid-column: 1 / -1; font-size: 12px; }
+.factbox { border-left: 3px solid var(--fact-line); background: var(--fact-bg); border-radius: 6px; padding: 6px 8px; font-size: 13.5px; }
+.factbox .ftxt { display: block; margin-top: 3px; color: var(--ink); }
+.exbox { border: 1.5px dashed var(--ex-line); background: var(--ex-bg); border-radius: 8px; padding: 6px 8px; }
+.exbox .extxt { font-size: 14px; color: var(--ink); margin-top: 3px; }
+.unsetbox { border: 1px dashed var(--line-2); background: #fafafa; border-radius: 8px; padding: 6px 8px; }
+.unsetbox .line { color: var(--ink-2); }
+
+/* 詳細パネル：幅を 440px にし、1280px 以上は本文を左へ寄せて並べる（比較表・一覧を隠さない） */
+@media (min-width: 1280px) {
+  body.sp-open .pc { margin-right: calc(var(--panel-w) + 8px); margin-left: 8px; max-width: none; padding-left: 12px; padding-right: 12px; }
+  body.sp-open .sp-panel { box-shadow: none; }
+}
+.sp-lead { font-size: 13px; margin: 8px 0 0; font-weight: 700; }
+.sp-lead .note { font-weight: 400; display: block; }
+.sp-grp { font-size: 13px; color: #fff; background: #475569; border-radius: 6px; padding: 3px 10px; margin-top: 14px; }
+.hypo { font-size: 13.5px; border: 1.5px dashed var(--ex-line); background: var(--ex-bg); border-radius: 8px; padding: 6px 10px; }
+.kv { display: grid; grid-template-columns: 104px 1fr; gap: 4px 10px; font-size: 13px; margin: 6px 0 0; }
+.kv dt { color: var(--ink-2); font-weight: 700; }
+.kv dd { margin: 0; word-break: break-all; }
+.needtxt { font-size: 13.5px; margin: 0; }
+.unset { margin: 0; font-size: 13px; color: var(--ink-2); }
+.othertbl td, .othertbl th { white-space: normal; vertical-align: top; }
+.pv { font-size: 12.5px; white-space: nowrap; }
+.pv-n { display: inline-block; min-width: 7.5em; color: var(--ink-2); }
+.talkbox .talk { font-size: 14px; margin: 3px 0; }
+.flowtbl td, .flowtbl th { white-space: normal; vertical-align: top; }
+.flowtbl .rowh { font-weight: 700; white-space: nowrap; color: var(--ink-2); }
+.selfrec { font-size: 12.5px; display: grid; gap: 2px; }
+.pill-done { border-color: #86efac; background: #f0fdf4; color: #166534; }
+.pill-notdone { border-color: #fca5a5; background: #fef2f2; color: #991b1b; }
+.pill-unapp { border-color: #d8b4fe; background: #faf5ff; color: #6b21a8; }
+.nextbox { margin-top: 6px; font-size: 13px; border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; background: #f8fafc; }
+
+/* 調整：パネル内の表を折り返して収める。パネルを開いたときは比較表の余白を詰める */
+.flowtbl { table-layout: fixed; }
+.flowtbl .pv, .othertbl .pv { white-space: normal; }
+.flowtbl .rowh { white-space: normal; }
+.selfrec > div { word-break: break-word; }
+.suplist2 .line .state { white-space: normal; }
+@media (min-width: 1280px) {
+  body.sp-open .tbl.compact th, body.sp-open .tbl.compact td { padding: 4px 3px; }
+  body.sp-open .tbl.compact th { white-space: normal; min-width: 4.5em; }
+  body.sp-open .suplist2 col.c1 { width: 19%; }
+  body.sp-open .suplist2 col.c2 { width: 30%; }
+  body.sp-open .suplist2 col.c3 { width: 22%; }
+  body.sp-open .suplist2 col.c4 { width: 29%; }
+}

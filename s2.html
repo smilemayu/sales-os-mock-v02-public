@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S2 営業担当者（スマホ）｜営業強化OS 画面イメージ v0.2</title>
+<link rel="stylesheet" href="assets/mock.css">
+</head>
+<body>
+<div class="mockbar" id="mockbar">
+  <span class="tag">モック確認用の帯（本番画面にはありません）</span>
+  <a href="index.html">入口へ</a><a href="s3.html">S3</a><a href="s4.html">S4</a>
+  <label>表示する本人（確認用）：<select id="repSel"></select></label>
+  <span>データ：KPIサンプル v0.4（架空）</span>
+</div>
+<div class="s2-stage">
+  <div class="phone" id="app">
+    <header class="s2-head">
+      <div class="who"><span class="name" id="who"></span><span class="note">画面イメージ</span></div>
+      <div class="ctl-row" id="periodCtl"></div>
+      <nav class="toc" aria-label="目次">
+        <a href="#s2-1">要点</a><a href="#s2-1b">顧客区分</a><a href="#s2-2">HOT</a><a href="#s2-3">行動</a><a href="#s2-4">推移</a><a href="#s2-5">接点</a><a href="#s2-6">プロセス</a><a href="#s2-7">月次</a>
+      </nav>
+    </header>
+    <main class="s2-body">
+      <section class="panel" id="s2-1"></section>
+      <section class="panel" id="s2-1b"></section>
+      <section class="panel" id="s2-2"></section>
+      <section class="panel action-box" id="s2-3"></section>
+      <section class="panel" id="s2-4"></section>
+      <section class="panel" id="s2-5"></section>
+      <section class="panel" id="s2-6"></section>
+      <section class="panel" id="s2-7"></section>
+    </main>
+  </div>
+</div>
+<script src="assets/data.js"></script>
+<script src="assets/model.js"></script>
+<script src="assets/charts.js"></script>
+<script src="assets/ui.js"></script>
+<script>
+(function () {
+  "use strict";
+  const M = Model, U = UI;
+  const st = { rep: "REP-FUK-01", ptype: "week", period: "W-04", lastWeek: "W-04", lastMonth: "M-03", trend: "KPI-01", showPrev: false, procTarget: false, procOpen: null, hotOpen: null };
+  const KEY4 = ["KPI-01", "KPI-06", "KPI-05", "KDI-01"];
+  const HOT4 = ["HOT-01", "HOT-02", "HOT-03", "HOT-04"];
+  const PROC = [["アンケート", "PRC-01"], ["試乗", "PRC-02"], ["査定", "PRC-03"], ["見積", "PRC-04"], ["下取", "PRC-05"]];
+  const SEG = [["NEW", "新規客"], ["EXI", "既納客"], ["STK", "ストック客"]];
+  const CUST3 = [["KPI-02", "新規客"], ["KPI-03", "既納客"], ["KPI-04", "ストック客"]];
+  const weekOfAction = () => st.ptype === "week" ? st.period : st.lastWeek;
+  const pname = () => st.ptype === "week" ? "週" : "月";
+  const V = (rep, p, m, w) => U.val(M.cell(rep, p, m, w), { detail: U.cellDetail(rep, p, m, w) });
+
+  // 確認用の本人切替
+  const rs = U.$("#repSel");
+  rs.innerHTML = M.reps.map(r => `<option value="${r.id}">${r.name}（${M.branchById[r.branch].name}・${r.id}）</option>`).join("");
+  rs.value = st.rep;
+  rs.addEventListener("change", () => { st.rep = rs.value; st.showPrev = false; st.procOpen = null; st.hotOpen = null; render(); });
+
+  function render() {
+    const r = M.repById[st.rep];
+    U.$("#who").textContent = r.name + "（" + M.branchById[r.branch].name + "）";
+    U.periodControl(U.$("#periodCtl"), st, render);
+    renderCards(); renderCust(); renderHot(); renderAction(); renderTrend(); renderKdi(); renderProc(); renderMonthly();
+  }
+
+  // S2-1 要点
+  function renderCards() {
+    const p = st.period, prev = M.prevPeriod(p);
+    const el = U.$("#s2-1");
+    el.innerHTML = `<h2>選択中の${pname()}（${p}）の要点 <span class="areaid">S2-1</span></h2>
+      <div class="cards s2-cards" style="margin-top:8px">${KEY4.map(m => {
+        const a = M.cell(st.rep, p, m, "A"), t = M.cell(st.rep, p, m, "T");
+        const pv = prev ? M.cell(st.rep, prev, m, "A") : null;
+        return `<div class="card clickable" data-go="${m}" role="button" tabindex="0">
+          <div class="lbl">${M.metricLabel(m)}</div>
+          <div class="big">${V(st.rep, p, m, "A")}</div>
+          <div class="row2">目標 ${V(st.rep, p, m, "T")}</div>
+          <div class="row2">${prev ? "前の" + pname() + "（" + prev + "）：" + U.val(pv) : "前の" + pname() + "：—（" + p + "が最初）"}</div>
+        </div>`;
+      }).join("")}</div>
+      <p class="note">カードを押すと、その指標の推移（S2-4）へ移ります。差の件数・率は表示しません（実数の並記のみ）。</p>`;
+    U.$$("[data-go]", el).forEach(c => c.addEventListener("click", () => { st.trend = c.getAttribute("data-go"); renderTrend(); U.$("#s2-4").scrollIntoView({ behavior: "smooth", block: "start" }); }));
+  }
+
+  // S2-1b 顧客区分（KPI-02〜04）。v0.2 追加。選択中の期間（週または月）の実績・目標・状態
+  function renderCust() {
+    const p = st.period, el = U.$("#s2-1b");
+    el.innerHTML = `<h2>選択中の${pname()}（${p}）の顧客区分 <span class="areaid">S2-1b</span> <span class="v02">v0.2追加</span></h2>
+      <div class="segrows">${CUST3.map(([m, nm]) => {
+        const a = M.cell(st.rep, p, m, "A"), t = M.cell(st.rep, p, m, "T");
+        return `<div class="segrow" data-cust="${m}"><div class="sname">${nm}<span class="sid">${m}</span></div><div class="sval">${V(st.rep, p, m, "A")}</div>
+          <div class="stgt">目標 ${V(st.rep, p, m, "T")}</div><div class="sst">${U.pairState(a, t)}</div></div>`;
+      }).join("")}</div>
+      <p class="note">商談数の顧客区分です。0件は「0件の入力あり」で、未入力とは別です。顧客接点の「新規（KDI）」（S2-5）とは別の指標です。区分の合計・構成比は計算しません。</p>`;
+  }
+
+  // S2-2 HOT
+  function renderHot() {
+    const p = st.period;
+    const el = U.$("#s2-2");
+    const list = st.ptype === "week" ? M.weeks : M.months;
+    el.innerHTML = `<h2>HOTの動き（${p}） <span class="areaid">S2-2</span></h2>
+      <div class="hotlist">${HOT4.map(m => `
+        <div class="hotrow clickable" data-hot="${m}"><span>${M.metricLabel(m)}</span><span>${V(st.rep, p, m, "A")}</span></div>
+        ${st.hotOpen === m ? `<div class="tblwrap"><table class="tbl"><tr>${list.map(x => `<th>${x}</th>`).join("")}</tr><tr>${list.map(x => `<td>${V(st.rep, x, m, "A")}</td>`).join("")}</tr></table></div>` : ""}`).join("")}</div>
+      <p class="note">HOT商談数（KPI-05）とは別の指標です。HOT増減（HOT-05）は定義確認中のため表示しません。行を押すと${st.ptype === "week" ? "W-01〜W-05" : "M-01〜M-03"}の件数を表示します。</p>`;
+    U.$$("[data-hot]", el).forEach(x => x.addEventListener("click", () => { const m = x.getAttribute("data-hot"); st.hotOpen = st.hotOpen === m ? null : m; renderHot(); }));
+  }
+
+  // S2-3 課題・アクション（週次）
+  function actionDl(a) {
+    if (!a || a.status !== "VALUE") return `<p><span class="state">未入力</span> この週の課題・アクションは未入力です。</p>`;
+    return `<dl><dt>課題</dt><dd>${U.esc(a.issue)}</dd><dt>今週アクション</dt><dd>${U.esc(a.action)}</dd><dt>コミット期限</dt><dd>${U.esc(a.due)}</dd><dt>MGR確認</dt><dd>${a.mgr ? U.esc(a.mgr) : '<span class="state">未入力</span>'}</dd></dl>`;
+  }
+  function renderAction() {
+    const w = weekOfAction(), prev = M.prevPeriod(w);
+    const el = U.$("#s2-3");
+    const a = M.action(st.rep, w);
+    let prevHtml = "";
+    if (st.showPrev && prev) {
+      const pa = M.action(st.rep, prev);
+      prevHtml = `<div style="margin-top:8px;border-top:1px dashed var(--line-2);padding-top:8px">
+        <h3 style="font-size:13px">前の週（${prev}）の記録</h3>${actionDl(pa)}
+        <table class="tbl" style="margin-top:6px"><tr><th class="l">指標</th><th>${prev} 実績</th><th>${w} 実績</th></tr>
+        ${KEY4.map(m => `<tr><td class="l">${M.metricLabel(m)}</td><td>${V(st.rep, prev, m, "A")}</td><td>${V(st.rep, w, m, "A")}</td></tr>`).join("")}</table>
+        <p class="note">2つの週の実数を並べています。差の件数は計算しません。</p></div>`;
+    }
+    el.innerHTML = `<h2>選択中の週（${w}）の課題・アクション <span class="areaid">S2-3</span></h2>
+      ${st.ptype === "month" ? `<div class="notice">${M.WEEKLY_NOTICE}（表示中：${w}）</div>` : ""}
+      ${actionDl(a)}
+      ${prev ? `<button class="btn" type="button" id="prevBtn" style="margin-top:8px;min-height:40px">${st.showPrev ? "前の週の記録を閉じる" : "前の週（" + prev + "）の記録を見る"}</button>` : `<p class="note">前の週はありません（${w} が最初の週）。</p>`}
+      ${prevHtml}
+      <p class="note">入力・編集はこのモックではできません（B：入力機能は別工程）。</p>`;
+    const b = U.$("#prevBtn", el);
+    if (b) b.addEventListener("click", () => { st.showPrev = !st.showPrev; renderAction(); });
+  }
+
+  // S2-4 週次推移
+  function renderTrend() {
+    const el = U.$("#s2-4");
+    const sel = weekOfAction();
+    el.innerHTML = `<h2>週次推移（W-01〜W-05） <span class="areaid">S2-4</span></h2>
+      ${st.ptype === "month" ? `<div class="notice">${M.WEEKLY_NOTICE}</div>` : ""}
+      <div class="tabs" role="tablist">${KEY4.map(m => `<button type="button" role="tab" aria-selected="${m === st.trend}" data-t="${m}">${M.metricLabel(m)}</button>`).join("")}</div>
+      <div id="trendChart"></div>
+      <div class="tblwrap"><table class="tbl" style="margin-top:6px"><tr><th class="l">週</th><th>実績</th><th>目標</th></tr>
+      ${M.weeks.map(w => `<tr class="clickable ${w === sel ? "sel" : ""}" data-w="${w}"><td class="l">${w === sel ? '<span class="selmark">選択中</span>' : ""}${w}</td><td>${V(st.rep, w, st.trend, "A")}</td><td>${V(st.rep, w, st.trend, "T")}</td></tr>`).join("")}</table></div>
+      <p class="note">行または点を押すと、その週を選びます（S2-3・S2-6 がその週に切り替わります）。目標の線は描きません（設計 D-1：B）。</p>`;
+    U.$$("[data-t]", el).forEach(b => b.addEventListener("click", () => { st.trend = b.getAttribute("data-t"); renderTrend(); }));
+    const pick = w => { if (st.ptype === "week") { st.period = w; st.lastWeek = w; render(); } else { st.lastWeek = w; renderAction(); renderTrend(); renderProc(); } };
+    U.$$("[data-w]", el).forEach(tr => tr.addEventListener("click", e => { if (e.target.closest("[data-detail]")) return; pick(tr.getAttribute("data-w")); }));
+    Charts.line(U.$("#trendChart", el), {
+      categories: M.weeks, unit: "件", height: 190, selectedIndex: M.weeks.indexOf(sel),
+      series: [{ name: M.metricLabel(st.trend) + " 実績", style: "main", color: Charts.COLORS.actual, values: M.weeks.map(w => U.pt(M.cell(st.rep, w, st.trend, "A"))) }],
+      onSelect: i => pick(M.weeks[i])
+    });
+  }
+
+  // S2-5 顧客接点とチャネル
+  function renderKdi() {
+    const p = st.period, el = U.$("#s2-5");
+    const ch = ["KDI-01", "KDI-02", "KDI-03", "KDI-04"];
+    el.innerHTML = `<h2>顧客接点とチャネル（${p}） <span class="areaid">S2-5</span></h2>
+      <div id="kdiChart"></div>
+      <table class="tbl" style="margin-top:6px"><tr><th class="l">指標</th><th>実績</th><th>目標</th></tr>
+      ${["KDI-01", "KDI-02", "KDI-03", "KDI-04", "KDI-05", "KDI-06"].map(m => `<tr><td class="l">${M.metricLabel(m)}</td><td>${V(st.rep, p, m, "A")}</td><td>${V(st.rep, p, m, "T")}</td></tr>`).join("")}</table>
+      <p class="note">顧客接点数と、電話・メール/SNS・その他は別の数です。内訳の合計は顧客接点数と一致しない場合があります（合計・構成比は計算しません）。新規（KDI）は「新規客」（KPI-02）とは別の指標です。</p>`;
+    Charts.bar(U.$("#kdiChart", el), {
+      horizontal: true, padLeft: 92, unit: "件",
+      categories: ch.map(m => ({ id: m, label: M.metricLabel(m) })),
+      series: [{ name: "実績", kind: "actual", values: ch.map(m => U.pt(M.cell(st.rep, p, m, "A"))) },
+               { name: "目標", kind: "target", values: ch.map(m => U.pt(M.cell(st.rep, p, m, "T"))) }]
+    });
+  }
+
+  // S2-6 プロセス（週次・棒付きの表）
+  function renderProc() {
+    const w = weekOfAction(), el = U.$("#s2-6");
+    const ids = [];
+    PROC.forEach(([, pid]) => SEG.forEach(([sc]) => ids.push(pid + "-" + sc)));
+    const vals = ids.map(id => M.cell(st.rep, w, id, "A")).filter(c => c.kind === "value").map(c => c.value);
+    const mx = Math.max(1, ...vals);
+    const cellHtml = (pid, sc) => {
+      const id = pid + "-" + sc;
+      const a = M.cell(st.rep, w, id, "A");
+      if (a.kind === "none") return `<td class="pcell"><span class="state none">項目なし</span></td>`;
+      const bar = a.kind === "value" ? `<span class="pbar"><i style="width:${Math.round(100 * a.value / mx)}%"></i></span>` : "";
+      const t = st.procTarget ? `<span class="pt">目標 ${U.val(M.cell(st.rep, w, id, "T"))}</span>` : "";
+      return `<td class="pcell"><span class="pv">${V(st.rep, w, id, "A")}</span>${bar}${t}</td>`;
+    };
+    el.innerHTML = `<h2>商談プロセス（${w}） <span class="areaid">S2-6</span></h2>
+      ${st.ptype === "month" ? `<div class="notice">${M.WEEKLY_NOTICE}（表示中：${w}）</div>` : ""}
+      <label class="note"><input type="checkbox" id="procT" ${st.procTarget ? "checked" : ""}> 目標も表示する</label>
+      <table class="ptable"><tr><th></th>${SEG.map(s => `<th>${s[1]}</th>`).join("")}</tr>
+      ${PROC.map(([nm, pid]) => `<tr class="clickable" data-p="${pid}"><td class="pname">${nm}</td>${SEG.map(([sc]) => cellHtml(pid, sc)).join("")}</tr>
+        ${st.procOpen === pid ? `<tr><td colspan="4"><div class="tblwrap"><table class="tbl"><tr><th class="l">${nm}</th>${M.weeks.map(x => `<th>${x}</th>`).join("")}</tr>
+        ${SEG.map(([sc, sn]) => `<tr><td class="l">${sn}</td>${M.weeks.map(x => `<td>${U.val(M.cell(st.rep, x, pid + "-" + sc, "A"))}</td>`).join("")}</tr>`).join("")}</table></div></td></tr>` : ""}`).join("")}
+      </table>
+      <p class="note">並びは原本の行順です。段階の流れ（ファネル）ではありません。棒は数値の補助で、同じ表の中での大きさです。行を押すと W-01〜W-05 を表示します。</p>`;
+    U.$("#procT", el).addEventListener("change", e => { st.procTarget = e.target.checked; renderProc(); });
+    U.$$("tr[data-p]", el).forEach(tr => tr.addEventListener("click", e => { if (e.target.closest("[data-detail]")) return; const p = tr.getAttribute("data-p"); st.procOpen = st.procOpen === p ? null : p; renderProc(); }));
+  }
+
+  // S2-7 月次
+  function renderMonthly() {
+    const mo = st.ptype === "month" ? st.period : st.lastMonth;
+    const el = U.$("#s2-7");
+    const groups = [["KPI", "KPI"], ["HOT", "HOT"], ["KDI", "KDI"], ["PROCESS", "プロセス"]];
+    const rows = groups.map(([k, nm]) => {
+      const ms = M.metrics.filter(m => m.kind === k && m.id !== "HOT-05");
+      return `<tr class="total"><td class="l" colspan="3">${nm}</td></tr>` + ms.map(m => `<tr><td class="l">${M.metricLabel(m.id)}</td><td>${V(st.rep, mo, m.id, "A")}</td><td>${V(st.rep, mo, m.id, "T")}</td></tr>`).join("");
+    }).join("");
+    el.innerHTML = `<details class="mon" ${st.ptype === "month" ? "open" : ""}><summary>月次（${mo}）の目標と実績 <span class="areaid">S2-7</span></summary>
+      <div class="tblwrap"><table class="tbl"><tr><th class="l">指標（29）</th><th>実績</th><th>目標</th></tr>${rows}</table></div>
+      <p class="note">月次は週の合計ではない独立した値です。HOT手持ち（週初）の月次は定義確認中です。${st.ptype === "week" ? "月を選ぶとこの表が開きます。" : ""}</p></details>`;
+  }
+  render();
+})();
+</script>
+</body>
+</html>

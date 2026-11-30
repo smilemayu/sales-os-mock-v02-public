@@ -1,0 +1,91 @@
+/* 管理職ダッシュボード統合モック v0.1：S3 に足した継続支援（S3-8・S3-9）のスタイル。
+ * mock.css（v0.2 と同一）は変更せず、このファイルだけを s3.html から読む。 */
+:root {
+  --demo-ink: #6b21a8;
+  --demo-soft: #f5efff;
+  --panel-w: 500px;
+}
+.v10 { font-size: 10px; color: #fff; background: #1d4ed8; border-radius: 4px; padding: 0 5px; font-weight: 700; }
+.demo-tag { display: inline-block; font-size: 11px; font-weight: 700; color: var(--demo-ink); background: var(--demo-soft); border: 1px solid #d8b4fe; border-radius: 4px; padding: 0 5px; white-space: nowrap; }
+
+/* 状態語：記号＋文言。色は補助 */
+.sstat { display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px; border-radius: 999px; border: 1.5px solid; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.sstat-base { color: #374151; border-color: #9ca3af; background: #f9fafb; }
+.sstat-out { color: #1e3a8a; border-color: #93c5fd; background: #eff6ff; }
+.sstat-nodata { color: #92400e; border-color: #fcd34d; background: #fffbeb; }
+.sstat-failed { color: #991b1b; border-color: #fca5a5; background: #fef2f2; }
+
+.pill { display: inline-block; font-size: 11px; font-weight: 700; border: 1px solid var(--line-2); border-radius: 4px; padding: 0 5px; background: #f9fafb; color: var(--ink-2); white-space: nowrap; }
+.pill-unrec { border-style: dashed; }
+
+/* S3-8 継続支援の状況（5人） */
+.suplist td.l { white-space: normal; vertical-align: top; }
+.suplist td { vertical-align: top; }
+.suplist .sname { font-weight: 700; font-size: 14px; white-space: nowrap; }
+.suplist .line { font-size: 12px; color: var(--ink-2); }
+.suplist .line + .line { margin-top: 2px; }
+.suplist .main { font-size: 13px; font-weight: 700; }
+.suplist .main.plain { font-weight: 400; }
+.suplist .selnote { font-size: 12px; margin-top: 3px; }
+.selnote .sel, .selstate .sel { color: var(--select); font-weight: 700; }
+.suplist .btn-detail { white-space: nowrap; }
+.suplist tr.open td { background: var(--accent-soft); }
+.suplist tr.open.sel td { background: var(--select-soft); }
+.suplist .openmark { font-size: 11px; color: var(--accent); font-weight: 700; display: block; margin-top: 2px; }
+
+/* S3-9 詳細パネル（右側）。1760px 以上は画面を押し縮めて横に並べ、未満は右から重ねる */
+.sp-panel { display: none; position: fixed; top: 0; right: 0; width: min(var(--panel-w), 100vw); height: 100vh; overflow-y: auto;
+  background: #fff; border-left: 1px solid var(--line-2); box-shadow: -8px 0 24px rgba(17, 24, 39, 0.12); z-index: 40; }
+body.sp-open .sp-panel { display: block; }
+@media (min-width: 1760px) {
+  body.sp-open .pc { margin-right: calc(var(--panel-w) + 12px); margin-left: 12px; }
+  body.sp-open .sp-panel { box-shadow: none; }
+}
+.sp-head { position: sticky; top: 0; z-index: 2; background: #fff; border-bottom: 1px solid var(--line); padding: 10px 16px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.sp-head h2 { font-size: 17px; }
+.sp-head .spacer { flex: 1; }
+.sp-inner { padding: 4px 16px 32px; }
+.sp-sec { padding: 12px 0; border-bottom: 1px solid var(--line); }
+.sp-sec:last-child { border-bottom: none; }
+.sp-sec > h3 { font-size: 14px; margin-bottom: 6px; display: flex; gap: 6px; align-items: baseline; flex-wrap: wrap; }
+.sp-sec > h3 .no { font-size: 11px; color: var(--ink-3); border: 1px solid var(--line-2); border-radius: 4px; padding: 0 4px; font-weight: 400; }
+.sp-sec > h3 .note { font-weight: 400; }
+.factline { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; font-size: 13px; background: #f8fafc; border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; }
+.factline b { font-weight: 700; }
+
+.choices { display: grid; gap: 8px; }
+.choice { display: block; width: 100%; text-align: left; border: 2px solid var(--line-2); border-radius: 10px; background: #fff; padding: 9px 12px 9px 40px; position: relative; font-family: inherit; }
+.choice:hover { border-color: #93c5fd; }
+.choice::before { content: ""; position: absolute; left: 12px; top: 12px; width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--line-2); background: #fff; }
+.choice.is-selected { border-color: var(--select); background: var(--select-soft); }
+.choice.is-selected::before { border-color: var(--select); background: var(--select); box-shadow: inset 0 0 0 4px #fff; }
+.choice .ttl { font-weight: 700; font-size: 14px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.choice .body { font-size: 13px; color: var(--ink-2); margin-top: 2px; }
+.choice dl { display: grid; grid-template-columns: 64px 1fr; gap: 1px 8px; margin: 4px 0 0; font-size: 12px; color: var(--ink-3); }
+.choice dd { margin: 0; }
+.choice .selected-tag { display: none; font-size: 12px; color: var(--select); font-weight: 700; }
+.choice.is-selected .selected-tag { display: inline; }
+.choice .owntext { margin-top: 4px; font-size: 13px; color: var(--ink); white-space: pre-wrap; word-break: break-word; }
+.sublabel { font-size: 12px; color: var(--ink-3); font-weight: 700; margin-top: 4px; }
+.ownform { margin: 6px 0 0 40px; display: none; }
+.ownform.is-open { display: block; }
+.ownform textarea { width: 100%; min-height: 70px; padding: 6px 8px; border: 1px solid var(--line-2); border-radius: 8px; resize: vertical; font-family: inherit; font-size: 13px; }
+.ownform .actions { margin-top: 6px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn-primary:hover { background: #1e40af; }
+.btn-primary:disabled { background: #9ca3af; border-color: #9ca3af; cursor: not-allowed; }
+.nochoice { border: 1px dashed var(--line-2); border-radius: 10px; padding: 9px 12px; color: var(--ink-2); background: #fafafa; font-size: 13px; }
+.selstate { margin-top: 8px; padding: 8px 10px; border-radius: 8px; background: #f9fafb; border: 1px solid var(--line); font-size: 13px; display: grid; gap: 2px; }
+.talkbox { margin-top: 8px; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font-size: 13px; }
+.talkbox .label { font-size: 12px; color: var(--ink-3); font-weight: 700; }
+
+.prevgrid { display: grid; grid-template-columns: 96px 1fr; gap: 3px 10px; font-size: 13px; margin: 0; }
+.prevgrid dt { color: var(--ink-2); }
+.prevgrid dd { margin: 0; }
+.stagetbl { width: 100%; font-size: 12px; margin-top: 4px; }
+.stagetbl td, .stagetbl th { border-bottom: 1px solid var(--line); padding: 3px 6px; text-align: left; }
+.stagetbl th { color: var(--ink-2); background: #f9fafb; }
+details.more > summary { cursor: pointer; font-weight: 700; font-size: 14px; padding: 4px 0; }
+.sp-panel .g-7-5 { grid-template-columns: 1fr; }
+.sp-panel .tbl { font-size: 12px; }
+.sp-panel .tbl th, .sp-panel .tbl td { padding: 3px 6px; }

@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S4 営業企画（PC）｜営業強化OS 画面イメージ v0.2</title>
+<link rel="stylesheet" href="assets/mock.css">
+</head>
+<body>
+<div class="mockbar">
+  <span class="tag">モック確認用の帯（本番画面にはありません）</span>
+  <a href="index.html">入口へ</a><a href="s2.html">S2</a><a href="s3.html">S3</a>
+  <span>データ：KPIサンプル v0.4（架空）。全社目標の「目標なし」は Excel の支店合算セル（集計不可（5支店））との既知差分</span>
+</div>
+<div class="pc">
+  <header class="pc-head">
+    <div class="row"><span class="title">全社・5支店の比較</span><span class="note">画面イメージ｜S4 営業企画</span></div>
+    <div class="row">
+      <label>期間</label><span id="periodCtl"></span>
+      <label for="metSel">比較する指標（支店・全社で集計する25指標）</label><select class="ctl" id="metSel"></select>
+      <label for="brSel">支店</label><select class="ctl" id="brSel"></select>
+    </div>
+    <div class="crumb" id="crumb"></div>
+  </header>
+
+  <section class="grid"><div class="panel"><h2>全社の要点 <span class="sub" id="s41sub"></span> <span class="areaid">S4-1</span></h2><div class="cards pc-cards" id="s41" style="margin-top:8px"></div></div></section>
+
+  <section class="grid g-5-7">
+    <div class="panel"><h2>5支店比較 <span class="sub" id="s42sub"></span> <span class="areaid">S4-2</span></h2><div id="s42"></div><p class="note">棒または支店名を押すと支店を選びます。もう一度押すと解除します。値が出ない支店は棒を描かず、理由を表示します。</p></div>
+    <div class="panel"><h2>支店比較表（グラフと同じ数） <span class="areaid">S4-3</span></h2><div class="tblwrap" id="s43"></div></div>
+  </section>
+
+  <section class="grid"><div class="panel"><h2>推移 <span class="sub" id="s44sub"></span> <span class="areaid">S4-4</span> <span class="v02">v0.2変更</span></h2>
+    <div class="notice" id="s44scale">上段（全社）と下段（選択した支店）は、縦軸の目盛りが異なります。線の傾きを上下で比べず、各点の件数で読んでください。</div>
+    <div class="grid g-5-7" style="margin-top:4px"><div><div id="s44chart"></div><div id="s44chart2" style="margin-top:14px;border-top:1px dashed var(--line-2);padding-top:10px"></div></div><div class="tblwrap" id="s44tbl"></div></div></div></section>
+
+  <section class="grid"><div class="panel"><h2>支店ごとの指標の並び <span class="sub" id="s45sub"></span> <span class="areaid">S4-5</span></h2>
+    <p class="note">差を並べて見るための表です。原因を示すものではありません。列の見出しを押すと、その指標を比較グラフに表示します。</p><div class="tblwrap" id="s45"></div></div></section>
+
+  <section class="grid"><div class="panel"><h2>プロセスの違い（顧客区分別） <span class="sub" id="s46sub"></span> <span class="areaid">S4-6</span> <span class="v02">v0.2変更</span></h2>
+    <div class="row" style="margin:6px 0"><span class="seg" id="segCtl"></span> <span class="note">5支店とも同じ目盛りです。並びは原本の行順で、段階の流れ（ファネル）ではありません。</span></div>
+    <div class="small-multiples" id="s46"></div><div class="tblwrap" id="s46tbl" style="margin-top:8px"></div></div></section>
+
+  <section class="grid g-5-7">
+    <div class="panel"><h2>担当者の内訳（棒） <span class="sub" id="s47bsub"></span> <span class="areaid">S4-7</span></h2><div id="s47bar"></div></div>
+    <div class="panel"><h2>担当者の内訳（表） <span class="sub" id="s47tsub"></span> <span class="areaid">S4-7</span></h2><p class="note">件数の比較です。並べ替えは評価順位ではありません。課題の本文・MGR確認はこの画面に出しません。</p><div class="tblwrap" id="s47" style="max-height:520px"></div></div>
+  </section>
+
+  <section class="grid"><div class="panel"><h2>選択指標の担当者一覧 <span class="sub" id="s47lsub"></span> <span class="areaid">S4-7b</span> <span class="v02">v0.2追加</span></h2>
+    <div class="row" style="margin:6px 0;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="seg" id="lscope"></span><span class="note" id="lscopeNote"></span></div>
+    <p class="note">ヘッダで選んだ指標・期間について、担当者ごとの実績・目標・状態と、支店の集計・全社の合算を同じ表で照合できます。件数の比較で、順位や評価ではありません。課題の本文・MGR確認はこの画面に出しません。</p>
+    <div class="tblwrap" id="s47l"></div></div></section>
+
+  <section class="grid"><div class="panel"><h2>入力の揃い具合 <span class="areaid">S4-8</span></h2>
+    <p class="note">差の理由のうち、データで言えるのは入力の揃い方までです。件数は「実績が未入力の項目数」「未取得の項目数」「課題・アクションを記入した人数」。MGR確認の件数はこの画面に出しません。</p>
+    <div class="tblwrap" id="s48w" style="margin-top:4px"></div><div class="tblwrap" id="s48m" style="margin-top:10px;max-width:760px"></div></div></section>
+
+  <section class="grid g2">
+    <div class="panel"><h2>支店・全社で集計しない指標 <span class="areaid">S4-9</span></h2><div id="s49"></div></div>
+    <div class="boxB"><h2>【原本外・候補】施策の記録 <span class="areaid">S4-10</span>（B：追加データ・定義確認後）</h2>
+      <p>施策名・対象支店・開始期間・確認する指標・メモを記録する欄の候補です。原本に対応する項目がないため、このモックでは入力できません。施策の開始期間を推移グラフに重ねる表示も B です。施策の効果は計算しません（C）。</p></div>
+  </section>
+</div>
+<script src="assets/data.js"></script>
+<script src="assets/model.js"></script>
+<script src="assets/charts.js"></script>
+<script src="assets/ui.js"></script>
+<script>
+(function () {
+  "use strict";
+  const M = Model, U = UI;
+  const st = { ptype: "week", period: "W-04", lastWeek: "W-04", lastMonth: "M-03", metric: "KPI-01", br: null, seg: "NEW", sortCol: null, sortDir: -1, listScope: "ALL" };
+  const CARD = ["KPI-01", "KPI-06", "KPI-05", "KDI-01", "KDI-06"];
+  const MULTI = ["KPI-01", "KPI-02", "KPI-03", "KPI-04", "KPI-05", "KPI-06", "KDI-01", "KDI-02", "KDI-03", "KDI-04", "PRC-01-NEW", "PRC-02-NEW", "PRC-03-NEW", "PRC-04-NEW", "PRC-05-NEW"];
+  const CMP = ["KPI-01", "KPI-06", "KPI-05", "KDI-01", "PRC-02-NEW", "PRC-03-NEW", "PRC-04-NEW"];
+  const PROC = [["アンケート", "PRC-01"], ["試乗", "PRC-02"], ["査定", "PRC-03"], ["見積", "PRC-04"], ["下取", "PRC-05"]];
+  const SEG = [["NEW", "新規客", "#2563eb"], ["EXI", "既納客", "#0f766e"], ["STK", "ストック客", "#7c3aed"]];
+  const AGG = M.metrics.filter(m => m.agg === "ok").map(m => m.id);
+  const VBr = (br, p, m, w) => { const r = M.aggBranch(br, p, m, w); return U.val(r, { detail: U.aggDetail(M.branchById[br].name, r, p, m, w, U.RULE_BRANCH) }); };
+  const VCo = (p, m, w) => { const r = M.aggCompany(p, m, w); return U.val(r, { detail: U.aggDetail("全社（5支店の合算）", r, p, m, w, U.RULE_COMPANY) }); };
+  const V = (rep, p, m, w) => U.val(M.cell(rep, p, m, w), { detail: U.cellDetail(rep, p, m, w) });
+  const selBr = id => { st.br = st.br === id ? null : id; render(); };
+
+  const ms = U.$("#metSel");
+  ms.innerHTML = AGG.map(id => `<option value="${id}">${M.metricLabel(id)}</option>`).join("");
+  ms.addEventListener("change", () => { st.metric = ms.value; render(); });
+  const bsel = U.$("#brSel");
+  bsel.innerHTML = `<option value="">すべて（未選択）</option>` + M.branches.map(b => `<option value="${b.id}">${b.name}</option>`).join("");
+  bsel.addEventListener("change", () => { st.br = bsel.value || null; render(); });
+
+  function render() {
+    ms.value = st.metric; bsel.value = st.br || "";
+    U.periodControl(U.$("#periodCtl"), st, render);
+    const items = [{ label: "全社", onClick: () => { st.br = null; render(); } }];
+    if (st.br) items.push({ label: M.branchById[st.br].name, onClick: null });
+    items.push({ label: st.period, onClick: null }, { label: M.metricLabel(st.metric) + "（件）", onClick: null });
+    if (!st.br) items[0].onClick = null;
+    U.crumb(U.$("#crumb"), items, () => { st.br = null; st.metric = "KPI-01"; st.seg = "NEW"; st.sortCol = null; st.listScope = "ALL"; render(); });
+    s41(); s42(); s43(); s44(); s45(); s46(); s47(); s47l(); s48(); s49();
+  }
+
+  function s41() {
+    const p = st.period;
+    U.$("#s41sub").textContent = "全社（5支店の合算）・" + p;
+    U.$("#s41").innerHTML = CARD.map(m => `<div class="card clickable" data-m="${m}"><div class="lbl">${M.metricLabel(m)}</div>
+      <div class="row2">実績</div><div class="big">${VCo(p, m, "A")}</div><div class="row2">目標 ${VCo(p, m, "T")}</div></div>`).join("");
+    U.$$("[data-m]", U.$("#s41")).forEach(c => c.addEventListener("click", () => { st.metric = c.getAttribute("data-m"); render(); }));
+  }
+
+  function s42() {
+    const p = st.period, m = st.metric;
+    U.$("#s42sub").textContent = M.metricLabel(m) + "・" + p + "・実績と目標";
+    Charts.bar(U.$("#s42"), {
+      horizontal: true, padLeft: 80, unit: "件", selectedId: st.br,
+      categories: M.branches.map(b => ({ id: b.id, label: b.name })),
+      series: [{ name: M.metricLabel(m) + " 実績", kind: "actual", values: M.branches.map(b => U.pt(M.aggBranch(b.id, p, m, "A"))) },
+               { name: M.metricLabel(m) + " 目標", kind: "target", values: M.branches.map(b => U.pt(M.aggBranch(b.id, p, m, "T"))) }],
+      onSelect: selBr, title: "5支店比較"
+    });
+  }
+
+  function s43() {
+    const p = st.period, m = st.metric;
+    const rows = M.branches.map(b => {
+      const members = M.repsOf(b.id);
+      const miss = members.filter(r => M.cell(r.id, p, m, "A").kind !== "value").length;
+      return `<tr class="clickable ${st.br === b.id ? "sel" : ""}" data-b="${b.id}"><td class="l">${st.br === b.id ? '<span class="selmark">選択中</span>' : ""}${b.name}</td>
+        <td>${VBr(b.id, p, m, "A")}</td><td>${VBr(b.id, p, m, "T")}</td><td>${members.length}人</td><td>${miss}件</td></tr>`;
+    }).join("");
+    const el = U.$("#s43");
+    el.innerHTML = `<table class="tbl"><tr><th class="l">支店（${M.metricLabel(m)}・${p}）</th><th>実績</th><th>目標</th><th>所属人数</th><th>実績が値なしの人数</th></tr>${rows}
+      <tr class="total"><td class="l">全社（5支店の合算）</td><td>${VCo(p, m, "A")}</td><td>${VCo(p, m, "T")}</td><td>${M.reps.length}人</td><td>${M.reps.filter(r => M.cell(r.id, p, m, "A").kind !== "value").length}件</td></tr></table>
+      <p class="note">支店の集計：${U.RULE_BRANCH}。全社：${U.RULE_COMPANY}。数値を押すと詳細を表示します。</p>`;
+    U.$$("tr[data-b]", el).forEach(tr => tr.addEventListener("click", e => { if (e.target.closest("[data-detail]")) return; selBr(tr.getAttribute("data-b")); }));
+  }
+
+  // S4-4 推移。v0.2：上段は全社だけ、下段は選択した支店だけ。目盛りは別々で、範囲を見出しに書く
+  function s44() {
+    const m = st.metric, list = st.ptype === "week" ? M.weeks : M.months;
+    const range = list[0] + "〜" + list[list.length - 1];
+    const pick = i => { st.period = list[i]; if (st.ptype === "week") st.lastWeek = st.period; else st.lastMonth = st.period; render(); };
+    U.$("#s44sub").textContent = M.metricLabel(m) + "・" + range + "・実績（" + (st.ptype === "week" ? "週次" : "月次") + "）";
+    const rowTbl = (name, vals, id) => `<div class="tblwrap"><table class="tbl compact" id="${id}"><tr><th class="l">${U.esc(name)}</th>${list.map(x => `<th style="${x === st.period ? "color:var(--select)" : ""}">${x}</th>`).join("")}</tr>
+      <tr><td class="l">実績</td>${vals.join("")}</tr></table></div>`;
+    // 上段：全社
+    const coSeries = [{ name: "全社（5支店の合算）", style: "main", values: list.map(x => U.pt(M.aggCompany(x, m, "A"))) }];
+    const coMax = Charts.lineMax(coSeries);
+    const c1 = U.$("#s44chart");
+    c1.innerHTML = `<div class="axiscap" id="s44cap1">上段：全社（5支店の合算）｜${U.esc(M.metricLabel(m))}・実績｜${range}｜縦軸 0〜${coMax}件</div><div id="s44c1in"></div>` +
+      rowTbl("全社", list.map(x => `<td>${VCo(x, m, "A")}</td>`), "s44t1");
+    Charts.line(U.$("#s44c1in"), { categories: list, unit: "件", height: 210, max: coMax, selectedIndex: list.indexOf(st.period), series: coSeries, onSelect: pick, title: "全社の推移" });
+    // 下段：選択した支店だけ
+    const c2 = U.$("#s44chart2");
+    if (st.br) {
+      const bn = M.branchById[st.br].name;
+      const brSeries = [{ name: bn, style: "select", values: list.map(x => U.pt(M.aggBranch(st.br, x, m, "A"))) }];
+      const brMax = Charts.lineMax(brSeries);
+      c2.innerHTML = `<div class="axiscap" id="s44cap2">下段：${U.esc(bn)}のみ｜${U.esc(M.metricLabel(m))}・実績｜${range}｜縦軸 0〜${brMax}件 <span class="note">（上段とは目盛りが異なります）</span></div><div id="s44c2in"></div>` +
+        rowTbl(bn, list.map(x => `<td>${VBr(st.br, x, m, "A")}</td>`), "s44t2");
+      Charts.line(U.$("#s44c2in"), { categories: list, unit: "件", height: 190, max: brMax, selectedIndex: list.indexOf(st.period), series: brSeries, onSelect: pick, title: bn + "の推移" });
+    } else {
+      c2.innerHTML = `<div class="axiscap">下段：支店を選ぶと、その支店だけの推移を表示します</div><div class="brbtns">${M.branches.map(b => `<button type="button" class="btn" data-b="${b.id}">${b.name}を選ぶ</button>`).join("")}</div>`;
+      U.$$("[data-b]", c2).forEach(x => x.addEventListener("click", () => selBr(x.getAttribute("data-b"))));
+    }
+    U.$("#s44tbl").innerHTML = `<table class="tbl"><tr><th class="l">${M.metricLabel(m)} 実績</th>${list.map(x => `<th style="${x === st.period ? "color:var(--select)" : ""}">${x}</th>`).join("")}</tr>
+      ${M.branches.map(b => `<tr class="clickable ${st.br === b.id ? "sel" : ""}" data-b="${b.id}"><td class="l">${st.br === b.id ? '<span class="selmark">選択中</span>' : ""}${b.name}</td>${list.map(x => `<td>${VBr(b.id, x, m, "A")}</td>`).join("")}</tr>`).join("")}
+      <tr class="total"><td class="l">全社</td>${list.map(x => `<td>${VCo(x, m, "A")}</td>`).join("")}</tr></table>
+      <p class="note">5支店と全社の値はこの表で確認します。値が出ない期間は点を描かず、グラフの下に理由を書いています。週と月は別のグラフです。行を押すと支店を選びます。</p>`;
+    U.$$("tr[data-b]", U.$("#s44tbl")).forEach(tr => tr.addEventListener("click", e => { if (e.target.closest("[data-detail]")) return; selBr(tr.getAttribute("data-b")); }));
+  }
+
+  function s45() {
+    const p = st.period;
+    U.$("#s45sub").textContent = p + "・実績";
+    const el = U.$("#s45");
+    el.innerHTML = `<table class="tbl compact"><tr><th class="l">支店</th>${MULTI.map(c => `<th class="sortable" data-c="${c}" style="${c === st.metric ? "color:var(--select)" : ""}">${M.metricLabel(c)}</th>`).join("")}</tr>
+      ${M.branches.map(b => `<tr class="clickable ${st.br === b.id ? "sel" : ""}" data-b="${b.id}"><td class="l">${b.name}</td>${MULTI.map(c => `<td>${VBr(b.id, p, c, "A")}</td>`).join("")}</tr>`).join("")}
+      <tr class="total"><td class="l">全社</td>${MULTI.map(c => `<td>${VCo(p, c, "A")}</td>`).join("")}</tr></table>`;
+    U.$$("th[data-c]", el).forEach(th => th.addEventListener("click", () => { st.metric = th.getAttribute("data-c"); render(); }));
+    U.$$("tr[data-b]", el).forEach(tr => tr.addEventListener("click", e => { if (e.target.closest("[data-detail]")) return; selBr(tr.getAttribute("data-b")); }));
+  }
+
+  function s46() {
+    const p = st.period;
+    U.$("#s46sub").textContent = p + "・実績";
+    U.$("#segCtl").innerHTML = SEG.map(s => [s[0], s[1]]).concat([["ALL", "すべての区分（15列）"]]).map(([k, n]) => `<button type="button" data-s="${k}" aria-pressed="${st.seg === k}">${n}</button>`).join("");
+    U.$$("[data-s]", U.$("#segCtl")).forEach(b => b.addEventListener("click", () => { st.seg = b.getAttribute("data-s"); s46(); }));
+    const segs = SEG.filter(s => st.seg === "ALL" || st.seg === s[0]);
+    const all = [];
+    M.branches.forEach(b => PROC.forEach(([, pid]) => segs.forEach(([sc]) => { const r = M.aggBranch(b.id, p, pid + "-" + sc, "A"); if (r.kind === "value") all.push(r.value); })));
+    const max = Charts.niceMax(Math.max(1, ...all));
+    const wrap = U.$("#s46");
+    wrap.innerHTML = M.branches.map(b => `<div class="sm ${st.br === b.id ? "sel" : ""}"><h4 class="clickable" data-b="${b.id}">${st.br === b.id ? "▶ " : ""}${b.name}</h4><div id="sm-${b.id}"></div></div>`).join("");
+    M.branches.forEach(b => Charts.bar(U.$("#sm-" + b.id), {
+      categories: PROC.map(([nm, pid]) => ({ id: b.id, label: nm === "アンケート" ? "アンケ\nート" : nm })), unit: "件", height: 200, max, padBottom: 40,
+      series: segs.map(([sc, sn, col]) => ({ name: sn, kind: "actual", color: col, values: PROC.map(([, pid]) => { const r = M.aggBranch(b.id, p, pid + "-" + sc, "A"); return r.kind === "none" ? { value: null, label: "" } : U.pt(r); }) })),
+      onSelect: selBr, title: b.name + "のプロセス"
+    }));
+    U.$$("h4[data-b]", wrap).forEach(h => h.addEventListener("click", () => selBr(h.getAttribute("data-b"))));
+    // v0.2：見出しを「段階」と「顧客区分」の2段にし、文言を折り返して通常のPC幅に収める（横スクロールに頼らない）
+    const cols = [];
+    PROC.forEach(([nm, pid]) => segs.forEach(([sc, sn], k) => cols.push([pid + "-" + sc, nm + "（" + sn + "）", sn, k === 0])));
+    const cellOf = (c, f) => `<td class="${c[3] ? "gl" : ""}" data-cell="${c[0]}">${M.metricById[c[0]] ? f(c[0]) : '<span class="state none">項目なし</span>'}</td>`;
+    const head = segs.length === 1
+      ? `<tr><th class="l">支店</th>${cols.map(c => `<th class="gl">${c[1]}</th>`).join("")}</tr>`
+      : `<tr><th class="l" rowspan="2">支店</th>${PROC.map(([nm]) => `<th class="grp" colspan="${segs.length}">${nm}</th>`).join("")}</tr><tr>${cols.map(c => `<th class="${c[3] ? "gl" : ""}">${c[2]}</th>`).join("")}</tr>`;
+    U.$("#s46tbl").innerHTML = `<table class="tbl compact fit" id="s46table">${head}
+      ${M.branches.map(b => `<tr class="${st.br === b.id ? "sel" : ""}" data-b="${b.id}"><td class="l">${b.name}</td>${cols.map(c => cellOf(c, id => VBr(b.id, p, id, "A"))).join("")}</tr>`).join("")}
+      <tr class="total" data-b="ALL"><td class="l">全社</td>${cols.map(c => cellOf(c, id => VCo(p, id, "A"))).join("")}</tr></table>
+      <p class="note">アンケートは原本に新規客のみです。既納客・ストック客の「項目なし」は、0件や未入力とは別の表示です。区分ボタンで既納客・ストック客に切り替えると、原本の13指標すべてを確認できます。</p>`;
+  }
+
+  function s47() {
+    const p = st.period, m = st.metric;
+    const people = st.br ? M.repsOf(st.br) : M.reps.slice();
+    U.$("#s47bsub").textContent = st.br ? M.branchById[st.br].name + "の5人・" + M.metricLabel(m) + "・" + p : "";
+    if (st.br) Charts.bar(U.$("#s47bar"), {
+      horizontal: true, padLeft: 80, unit: "件",
+      categories: people.map(r => ({ id: r.id, label: r.name })),
+      series: [{ name: M.metricLabel(m) + " 実績", kind: "actual", values: people.map(r => U.pt(M.cell(r.id, p, m, "A"))) },
+               { name: M.metricLabel(m) + " 目標", kind: "target", values: people.map(r => U.pt(M.cell(r.id, p, m, "T"))) }], title: "担当者の内訳"
+    });
+    else { U.$("#s47bar").innerHTML = `<p class="note">支店を選ぶと、その支店の5人の棒グラフを表示します（25人の棒は描きません）。25人の件数は右の表で確認できます。</p><div class="brbtns">${M.branches.map(b => `<button type="button" class="btn" data-b="${b.id}">${b.name}を選ぶ</button>`).join("")}</div>`; U.$$("[data-b]", U.$("#s47bar")).forEach(x => x.addEventListener("click", () => selBr(x.getAttribute("data-b")))); }
+    U.$("#s47tsub").textContent = (st.br ? M.branchById[st.br].name + "の5人" : "25人") + "・" + p + "・実績";
+    let list = people;
+    if (st.sortCol) list = list.slice().sort((a, b) => {
+      const va = M.cell(a.id, p, st.sortCol, "A"), vb = M.cell(b.id, p, st.sortCol, "A");
+      const x = va.kind === "value" ? va.value : -Infinity, y = vb.kind === "value" ? vb.value : -Infinity;
+      return (st.sortDir < 0 ? y - x : x - y) || 0;
+    });
+    const el = U.$("#s47");
+    el.innerHTML = `<table class="tbl"><tr><th class="l">担当者</th><th class="l">支店</th>${CMP.map(c => `<th class="sortable" data-c="${c}" style="${c === st.metric ? "color:var(--select)" : ""}">${M.metricLabel(c)}${st.sortCol === c ? (st.sortDir < 0 ? " ▼" : " ▲") : ""}</th>`).join("")}</tr>
+      ${list.map(r => `<tr><td class="l">${r.name}</td><td class="l">${M.branchById[r.branch].name}</td>${CMP.map(c => `<td>${V(r.id, p, c, "A")}</td>`).join("")}</tr>`).join("")}</table>`;
+    U.$$("th[data-c]", el).forEach(th => th.addEventListener("click", () => {
+      const c = th.getAttribute("data-c");
+      if (st.sortCol === c) st.sortDir = -st.sortDir; else { st.sortCol = c; st.sortDir = -1; }
+      s47();
+    }));
+  }
+
+  // S4-7b 選択指標の担当者一覧（全25人＋支店集計＋全社）。v0.2 追加
+  function s47l() {
+    const p = st.period, m = st.metric;
+    const scope = st.br && st.listScope === "BR" ? "BR" : "ALL";
+    U.$("#lscope").innerHTML = `<button type="button" data-ls="ALL" aria-pressed="${scope === "ALL"}">全25人</button><button type="button" data-ls="BR" aria-pressed="${scope === "BR"}" ${st.br ? "" : "disabled"}>${st.br ? M.branchById[st.br].name + "の5人" : "選択中の支店の5人"}</button>`;
+    U.$("#lscopeNote").textContent = st.br ? (scope === "BR" ? "「全25人」を押すと25人の表示に戻ります（支店の選択はそのまま）。" : "") : "支店を選ぶと、その支店の5人だけに絞り込めます。";
+    U.$$("[data-ls]", U.$("#lscope")).forEach(b => b.addEventListener("click", () => { if (b.disabled) return; st.listScope = b.getAttribute("data-ls"); s47l(); }));
+    const brs = scope === "BR" ? [M.branchById[st.br]] : M.branches;
+    const nPeople = brs.reduce((n, b) => n + M.repsOf(b.id).length, 0);
+    U.$("#s47lsub").textContent = M.metricLabel(m) + "・" + p + "・" + (scope === "BR" ? brs[0].name + "の" + nPeople + "人" : "全" + nPeople + "人");
+    const ml = U.esc(M.metricLabel(m));
+    let rows = "";
+    brs.forEach(b => {
+      M.repsOf(b.id).forEach(r => {
+        const a = M.cell(r.id, p, m, "A"), t = M.cell(r.id, p, m, "T");
+        rows += `<tr data-lr="${r.id}" class="${st.br === b.id ? "sel" : ""}"><td class="l">${b.name}</td><td class="l">${r.name}</td><td class="l">${ml}</td><td>${V(r.id, p, m, "A")}</td><td>${V(r.id, p, m, "T")}</td><td class="l">${U.pairState(a, t)}</td></tr>`;
+      });
+      const ba = M.aggBranch(b.id, p, m, "A"), bt = M.aggBranch(b.id, p, m, "T");
+      rows += `<tr class="brrow" data-lb="${b.id}"><td class="l">${b.name}</td><td class="l">支店の集計（5人）</td><td class="l">${ml}</td><td>${VBr(b.id, p, m, "A")}</td><td>${VBr(b.id, p, m, "T")}</td><td class="l">${U.pairState(ba, bt)}</td></tr>`;
+    });
+    const ca = M.aggCompany(p, m, "A"), ct = M.aggCompany(p, m, "T");
+    rows += `<tr class="cotot" data-lb="ALL"><td class="l">全社</td><td class="l">5支店の合算</td><td class="l">${ml}</td><td>${VCo(p, m, "A")}</td><td>${VCo(p, m, "T")}</td><td class="l">${U.pairState(ca, ct)}</td></tr>`;
+    U.$("#s47l").innerHTML = `<table class="tbl" id="s47ltable"><tr><th class="l">支店</th><th class="l">担当者</th><th class="l">選択指標</th><th>実績</th><th>目標</th><th class="l">状態</th></tr>${rows}</table>
+      <p class="note">支店の集計：${U.RULE_BRANCH}。全社：${U.RULE_COMPANY}。状態は実績・目標それぞれの入力の状態で、達成・未達の判定ではありません。</p>`;
+  }
+
+  function s48() {
+    const w = M.weeks, mo = M.months;
+    const cell = (b, x, k) => { const i = M.inputStatus(M.repsOf(b), x); return k === "a" ? (i.actionsEntered + "／5人") : i[k] + "件"; };
+    const tbl = (list, keys, title) => `<table class="tbl compact"><tr><th class="l">${title}</th>${list.map(x => `<th colspan="${keys.length}">${x}</th>`).join("")}</tr>
+      <tr><th class="l"></th>${list.map(() => keys.map(k => `<th class="note">${k[1]}</th>`).join("")).join("")}</tr>
+      ${M.branches.map(b => `<tr class="clickable ${st.br === b.id ? "sel" : ""}" data-b="${b.id}"><td class="l">${b.name}</td>${list.map(x => keys.map(k => `<td>${cell(b.id, x, k[0])}</td>`).join("")).join("")}</tr>`).join("")}</table>`;
+    U.$("#s48w").innerHTML = tbl(w, [["notEntered", "未入力"], ["notAcquired", "未取得"], ["a", "課題記入"]], "週次");
+    U.$("#s48m").innerHTML = tbl(mo, [["notEntered", "未入力"], ["notAcquired", "未取得"]], "月次");
+    U.$$("tr[data-b]", U.$("#s48w").parentNode).forEach(tr => tr.addEventListener("click", () => selBr(tr.getAttribute("data-b"))));
+  }
+
+  function s49() {
+    U.$("#s49").innerHTML = `<table class="tbl">${["HOT-01", "HOT-02", "HOT-03", "HOT-04", "HOT-05"].map(id => `<tr><td class="l">${M.metricLabel(id)}（${id}）</td><td class="l">${id === "HOT-05" ? "算出不可（式が未定義）" : "集計保留（担当者別のみ。チームHOT合計の定義が未確認）"}</td></tr>`).join("")}</table>
+      <p class="note">${M.HOT_NOTE}。原本の30指標のうち、支店・全社で集計するのは25指標です。HOT商談数（KPI-05）は別の指標で、集計の対象です。</p>`;
+  }
+  render();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,559 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S3 管理職（PC）｜営業強化OS 管理職ダッシュボード統合モック v0.2</title>
+<link rel="stylesheet" href="assets/mock.css">
+<link rel="stylesheet" href="assets/support.css">
+<link rel="stylesheet" href="assets/support_v02.css">
+</head>
+<body>
+<div class="mockbar">
+  <span class="tag">モック確認用の帯（本番画面にはありません）</span>
+  <a href="index.html">入口へ</a><a href="s2.html">S2</a><a href="s4.html">S4</a>
+  <label>管理対象の支店（確認用。実際の管理範囲は未確定）：<select id="brSel"></select></label>
+  <label>AI提案の状態の見え方（確認用・架空）：<select id="supMode"></select></label>
+  <label>継続支援履歴（確認用）：<select id="histMode"></select></label>
+  <span>データ：KPIサンプル v0.4（架空）／管理職の支援記録：なし</span>
+</div>
+<div class="pc">
+  <header class="pc-head">
+    <div class="row"><span class="title" id="title"></span><span class="note">画面イメージ｜S3 管理職</span></div>
+    <div class="row">
+      <label>期間</label><span id="periodCtl"></span>
+      <label for="metSel">比較する指標</label><select class="ctl" id="metSel"></select>
+    </div>
+    <div class="crumb" id="crumb"></div>
+  </header>
+
+  <section class="grid"><div class="panel"><h2>管理対象チームの要点 <span class="sub" id="s31sub"></span> <span class="areaid">S3-1</span></h2><div class="cards pc-cards4" id="s31" style="margin-top:8px"></div></div></section>
+
+  <section class="grid g-5-7b">
+    <div class="panel"><h2>担当者比較 <span class="sub" id="s32sub"></span> <span class="areaid">S3-2</span></h2><div id="s32"></div><p class="note">棒または名前を押すと担当者を選びます。もう一度押すと解除します。並びは支店内Noの順です。</p></div>
+    <div class="panel" id="s33b"></div>
+  </section>
+  <section class="grid"><div class="panel"><h2>担当者比較表 <span class="sub">件数の比較。並べ替えは評価順位ではありません</span> <span class="areaid">S3-3</span></h2>
+    <div class="gtabs" role="tablist" id="grpTabs" aria-label="指標グループ"></div><div class="tblwrap" id="s33"></div></div></section>
+
+  <section class="grid"><div class="panel" id="s38"></div></section>
+
+  <section class="grid"><div class="panel"><h2>HOTの動き（担当者別） <span class="sub" id="s34sub"></span> <span class="areaid">S3-4</span></h2>
+    <div class="grid g2" style="margin-top:4px"><div id="s34chart"></div><div class="tblwrap" id="s34tbl"></div></div>
+    <p class="note" id="s34note"></p></div></section>
+
+  <section class="grid"><div class="panel" id="s35"></div></section>
+  <section class="grid"><div class="panel" id="s36"></div></section>
+  <section class="grid"><div class="boxB"><h2>【原本外・候補】支援の記録 <span class="areaid">S3-7</span>（B：追加データ・定義確認後）</h2>
+    <p>支援内容・実施日・本人の反応・次に確認する週を記録する欄の候補です。原本に対応する項目がないため、このモックでは入力できません。項目と保存先は未確定（U-D05）です。</p></div></section>
+</div>
+<aside class="sp-panel" id="sp" aria-label="選択した担当者の支援詳細"></aside>
+<script src="assets/data.js"></script>
+<script src="assets/model.js"></script>
+<script src="assets/charts.js"></script>
+<script src="assets/ui.js"></script>
+<script src="assets/support_demo.js"></script>
+<script>
+(function () {
+  "use strict";
+  const M = Model, U = UI;
+  const st = { br: "BR-FUK", ptype: "week", period: "W-04", lastWeek: "W-04", lastMonth: "M-03", metric: "KPI-01", rep: null, sortCol: null, sortDir: -1, group: "MAIN",
+    panel: false, supMode: "base", moreOpen: false, pairMode: "demo", histMode: "none" };
+  const KEY4 = ["KPI-01", "KPI-06", "KPI-05", "KDI-01"];
+  const TCOLS = ["KPI-01", "KPI-02", "KPI-03", "KPI-04", "KPI-05", "KPI-06", "KDI-01", "PRC-02-NEW", "PRC-03-NEW", "PRC-04-NEW"];
+  // v0.2：比較表の指標グループ。主要10指標は v0.1 のまま。5グループで集計25指標すべてに届く（重複あり）
+  const PSEG = sc => ["PRC-01", "PRC-02", "PRC-03", "PRC-04", "PRC-05"].map(p => p + "-" + sc);
+  const GROUPS = [["MAIN", "主要10指標", TCOLS], ["KDI", "KDI（顧客接点・チャネル）", ["KDI-01", "KDI-02", "KDI-03", "KDI-04", "KDI-05", "KDI-06"]],
+    ["PNEW", "プロセス・新規客", PSEG("NEW")], ["PEXI", "プロセス・既納客", PSEG("EXI")], ["PSTK", "プロセス・ストック客", PSEG("STK")]];
+  const groupCols = () => GROUPS.find(g => g[0] === st.group)[2];
+  const noItemLabel = c => "アンケート（" + (c.endsWith("EXI") ? "既納客" : "ストック客") + "）";
+  const HOT4 = ["HOT-01", "HOT-02", "HOT-03", "HOT-04"];
+  const HOTC = ["#2563eb", "#0f766e", "#7c3aed", "#b91c1c"];
+  const PROC = [["アンケート", "PRC-01"], ["試乗", "PRC-02"], ["査定", "PRC-03"], ["見積", "PRC-04"], ["下取", "PRC-05"]];
+  const SEG = [["NEW", "新規客"], ["EXI", "既納客"], ["STK", "ストック客"]];
+  const AGG = M.metrics.filter(m => m.agg === "ok").map(m => m.id);
+  const weekOfAction = () => st.ptype === "week" ? st.period : st.lastWeek;
+  const reps = () => M.repsOf(st.br);
+  const brName = () => M.branchById[st.br].name;
+  const V = (rep, p, m, w) => U.val(M.cell(rep, p, m, w), { detail: U.cellDetail(rep, p, m, w) });
+  const VB = (p, m, w) => { const r = M.aggBranch(st.br, p, m, w); return U.val(r, { detail: U.aggDetail(brName() + "（支店集計）", r, p, m, w, U.RULE_BRANCH) }); };
+
+  // ===== 統合 v0.2：継続支援（S3-8・S3-9）の表示用の定義 =====
+  // AI提案は、承認済みの推薦基準・現場知見・増永さんメソッドがないため未実装。状態は表示のためだけに持つ。
+  // 初期は全員「基準未整備」。他の状態は、確認用の帯で見え方だけを切り替える（担当者の事実ではない）。
+  // 「今日の確認・支援内容」は SupportDemo（assets/support_demo.js）の固定割当だけを表示し、数値から選ぶ処理は持たない。
+  const SD = SupportDemo;
+  const SUP = {
+    base:   { mark: "□", label: "基準未整備", cls: "base",   cand: true,
+              panel: "推薦基準・現場知見・増永さんメソッドが未整備のため、AI提案は作っていません（未承認・未実装）。" },
+    out:    { mark: "◇", label: "対応範囲外", cls: "out",    cand: false,
+              panel: "AI提案の対応範囲外として表示しています。確認例は表示していません。" },
+    nodata: { mark: "△", label: "データ不足", cls: "nodata", cand: false,
+              panel: "AI提案に必要なデータを確認できない状態として表示しています。確認例は表示していません。" },
+    failed: { mark: "×", label: "処理失敗", cls: "failed", cand: false,
+              panel: "AI提案の作成処理が完了していない状態として表示しています。確認例は表示していません。原因・復旧方法はこの画面では示しません。" }
+  };
+  const MODES = [["base", "全員：基準未整備（初期）"], ["out", "全員：対応範囲外"], ["nodata", "全員：データ不足"], ["failed", "全員：処理失敗"],
+    ["mix", "4状態を並べて比較（1〜4人目に割当・5人目は基準未整備）"]];
+  const MIX = ["out", "nodata", "failed", "base", "base"];
+  const HMODES = [["none", "記録なし（初期）"], ["sample", "架空サンプルを表示（福岡店・W-03の管理職側の記録）"]];
+  const CHOICE_NAMES = { ex: "確認例を使う（デモ用・未承認）", own: "管理職独自の方法" };
+  const NOT_SET = "内容未設定";
+  const EX_TAG = '<span class="ex-tag">デモ用・未承認の確認例</span>';
+  const FACT_TAG = '<span class="fact-tag">事実</span>';
+  // 画面内だけの一時的な状態（保存・送信・通信はしない。再読み込みで初期状態に戻る）
+  const sel = {};
+  M.reps.forEach(r => { sel[r.id] = { choice: null, ownDraft: "", ownText: "", ownOpen: false }; });
+  const supOf = rep => {
+    if (st.supMode !== "mix") return st.supMode;
+    const i = reps().findIndex(r => r.id === rep);
+    return MIX[i] || "base";
+  };
+  const statusBadge = k => `<span class="sstat sstat-${SUP[k].cls}" data-sup="${k}"><span aria-hidden="true">${SUP[k].mark}</span>${SUP[k].label}</span>`;
+  const aiBadge = k => `<span class="ai-line">AI提案：${statusBadge(k)}</span>`;
+  const selLine = rep => sel[rep].choice
+    ? `デモ上で選択中：<span class="sel">${CHOICE_NAMES[sel[rep].choice]}</span>`
+    : `管理職の選択（デモ）：<span>未選択</span>`;
+
+  // --- 2指標の割当と、数値から読める事実 ---
+  // 一覧に並べる2指標：pairMode が "demo" なら固定割当、それ以外は管理職が選んだ組み合わせを全員同じに並べる
+  const demoRow = rep => (st.br === SD.DEMO.branch ? SD.DEMO.rows[rep] : null) || null;
+  const pairOf = rep => {
+    if (st.pairMode !== "demo") return SD.PAIR[st.pairMode];
+    const d = demoRow(rep);
+    return d ? SD.PAIR[d.pair] : null;
+  };
+  // 確認例は、固定割当の表示中かつ固定割当の期間（W-04）だけ。AI提案の状態が基準未整備以外のときも出さない
+  const exampleOf = rep => {
+    if (st.pairMode !== "demo" || st.period !== SD.DEMO.period) return null;
+    const d = demoRow(rep);
+    return d && d.cand && SUP[supOf(rep)].cand ? d : null;
+  };
+  const exampleUnset = rep => {
+    if (!SUP[supOf(rep)].cand) return "確認例は表示していません（AI提案の状態：" + SUP[supOf(rep)].label + "）。";
+    if (st.pairMode !== "demo") return "全員に同じ2指標を並べる表示では、確認例を割り当てていません。";
+    const d = demoRow(rep);
+    if (!d) return "この支店には確認例を割り当てていません（確認例は福岡店・W-04だけに用意）。";
+    if (st.period !== SD.DEMO.period) return "この期間には確認例を割り当てていません（確認例は W-04 だけに用意）。";
+    return d.unsetReason || "";
+  };
+  // 実績と目標の向きだけを言葉にする。差の件数・率・原因・評価は書かない
+  function clause(id, a, t) {
+    const n = M.metricLabel(id);
+    if (a.kind === "none") return { mid: n + "は原本に項目がなく", end: n + "は原本に項目がありません" };
+    if (a.kind !== "value") return { mid: n + "の実績は「" + a.label + "」で目標と比べられず", end: n + "の実績は「" + a.label + "」で目標と比べられません" };
+    if (t.kind !== "value") return { mid: n + "は" + a.value + "件で", end: n + "は" + a.value + "件です", noT: true };
+    if (a.value > t.value) return { mid: n + "は目標を上回り", end: n + "は目標を上回っています" };
+    if (a.value < t.value) return { mid: n + "は目標を下回り", end: n + "は目標を下回っています" };
+    return { mid: n + "は目標と同数で", end: n + "は目標と同数です" };
+  }
+  function factText(rep, pair, p) {
+    const A = clause(pair.a, M.cell(rep, p, pair.a, "A"), M.cell(rep, p, pair.a, "T"));
+    const B = clause(pair.b, M.cell(rep, p, pair.b, "A"), M.cell(rep, p, pair.b, "T"));
+    // 目標が「目標なし」「対象外」等で比べられない指標は、件数だけを書き、比較なしと添える
+    const tail = A.noT && B.noT ? "（どちらも目標との比較なし）" : A.noT ? "（" + M.metricLabel(pair.a) + "は目標との比較なし）" : B.noT ? "（" + M.metricLabel(pair.b) + "は目標との比較なし）" : "";
+    return p + "：" + A.mid + "、" + B.end + "。" + tail;
+  }
+  // 2指標の1行（名称・実績・目標・入力状態）
+  const metricLine = (rep, id, p) => {
+    const a = M.cell(rep, p, id, "A"), t = M.cell(rep, p, id, "T");
+    return `<div class="pm-row" data-pm="${id}"><span class="pm-name">${U.esc(M.metricLabel(id))}</span>
+      <span class="pm-val">実績 ${V(rep, p, id, "A")}</span><span class="pm-val">目標 ${V(rep, p, id, "T")}</span>
+      <span class="pm-st">${U.pairState(a, t)}</span></div>`;
+  };
+  // 比較表と同じ並び。支援一覧（S3-8）もこの順で出す
+  function orderedReps(p) {
+    const list = reps().slice();
+    if (st.sortCol) list.sort((a, b) => {
+      const va = M.cell(a.id, p, st.sortCol, "A"), vb = M.cell(b.id, p, st.sortCol, "A");
+      const x = va.kind === "value" ? va.value : -Infinity, y = vb.kind === "value" ? vb.value : -Infinity;
+      return st.sortDir * (y - x) * -1 || a.no - b.no;
+    });
+    return list;
+  }
+  const periodWord = p => (p.startsWith("W") ? "週 " : "月 ") + p;
+
+  const bs = U.$("#brSel");
+  bs.innerHTML = M.branches.map(b => `<option value="${b.id}">${b.name}</option>`).join("");
+  bs.value = st.br;
+  bs.addEventListener("change", () => { st.br = bs.value; st.rep = null; st.panel = false; render(); });
+  const sm = U.$("#supMode");
+  sm.innerHTML = MODES.map(([k, nm]) => `<option value="${k}">${nm}</option>`).join("");
+  sm.value = st.supMode;
+  sm.addEventListener("change", () => {
+    st.supMode = sm.value;
+    // 候補が出ない状態では、候補枠の選択を外す（独自の方法の選択は残す）
+    M.reps.forEach(r => { if (!SUP[supOf(r.id)].cand && sel[r.id].choice && sel[r.id].choice !== "own") sel[r.id].choice = null; });
+    render();
+  });
+  const hm = U.$("#histMode");
+  hm.innerHTML = HMODES.map(([k, nm]) => `<option value="${k}">${nm}</option>`).join("");
+  hm.value = st.histMode;
+  hm.addEventListener("change", () => { st.histMode = hm.value; renderPanel(); });
+  const ms = U.$("#metSel");
+  ms.innerHTML = AGG.map(id => `<option value="${id}">${M.metricLabel(id)}</option>`).join("");
+  ms.addEventListener("change", () => { st.metric = ms.value; render(); });
+  const selectRep = id => { st.rep = st.rep === id ? null : id; if (!st.rep) st.panel = false; render(); };
+  const openPanel = id => { st.rep = id; st.panel = true; render(); const sp = U.$("#sp"); sp.scrollTop = 0; };
+  const closePanel = () => { st.panel = false; render(); };
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && st.panel && !document.querySelector(".dlg-back.open")) closePanel(); });
+
+  function render() {
+    ms.value = st.metric;
+    U.$("#title").textContent = brName() + "（管理対象 " + reps().length + "人）";
+    U.periodControl(U.$("#periodCtl"), st, render);
+    const items = [
+      { label: brName() + "（管理対象" + reps().length + "人）", onClick: () => { st.rep = null; st.panel = false; render(); } },
+      { label: st.period, onClick: null },
+      { label: M.metricLabel(st.metric) + "（件）", onClick: null }];
+    if (st.rep) items.push({ label: M.repById[st.rep].name, onClick: null });
+    items[1].onClick = items[2].onClick = st.rep ? () => { st.rep = null; st.panel = false; render(); } : null;
+    U.crumb(U.$("#crumb"), items, () => { st.rep = null; st.panel = false; st.metric = "KPI-01"; st.sortCol = null; render(); });
+    // 確認例が出ない状態（期間・支店・表示の切替）では、「確認例を使う」のデモ選択を外す（独自の方法は残す）
+    M.reps.forEach(r => { if (sel[r.id].choice === "ex" && !exampleOf(r.id)) sel[r.id].choice = null; });
+    renderS31(); renderS32(); renderS33b(); renderS33(); renderS38(); renderS34(); renderS35(); renderS36(); renderPanel();
+  }
+
+  function renderS31() {
+    const p = st.period;
+    U.$("#s31sub").textContent = brName() + "・" + p;
+    const inp = M.inputStatus(reps(), p);
+    const missingPeople = reps().filter(r => M.repHasMissing(r.id, p)).map(r => r.name);
+    const w = weekOfAction();
+    const actN = reps().filter(r => { const a = M.action(r.id, w); return a && a.status === "VALUE"; }).length;
+    U.$("#s31").innerHTML = KEY4.map(m => `<div class="card clickable" data-m="${m}"><div class="lbl">${M.metricLabel(m)}（支店集計）</div>
+        <div class="big">${VB(p, m, "A")}</div><div class="row2">目標 ${VB(p, m, "T")}</div></div>`).join("") +
+      `<div class="card"><div class="lbl">入力状況（${p}）</div>
+        <div class="row2">実績に未入力・未取得がある人：<b>${missingPeople.length}人</b>／${reps().length}人${missingPeople.length ? "（" + missingPeople.join("、") + "）" : ""}</div>
+        <div class="row2">課題・アクションの記入：<b>${actN}人</b>／${reps().length}人（週 ${w}）${st.ptype === "month" ? "<br>※" + M.WEEKLY_NOTICE : ""}</div></div>`;
+    U.$$("[data-m]", U.$("#s31")).forEach(c => c.addEventListener("click", () => { st.metric = c.getAttribute("data-m"); render(); }));
+  }
+
+  function renderS32() {
+    const p = st.period, m = st.metric;
+    U.$("#s32sub").textContent = M.metricLabel(m) + "・" + p + "・実績と目標";
+    Charts.bar(U.$("#s32"), {
+      categories: reps().map(r => ({ id: r.id, label: r.name })), unit: "件", height: 250, selectedId: st.rep,
+      series: [{ name: M.metricLabel(m) + " 実績", kind: "actual", values: reps().map(r => U.pt(M.cell(r.id, p, m, "A"))) },
+               { name: M.metricLabel(m) + " 目標", kind: "target", values: reps().map(r => U.pt(M.cell(r.id, p, m, "T"))) }],
+      onSelect: selectRep, title: "担当者比較"
+    });
+  }
+
+  function renderS33() {
+    const p = st.period, COLS = groupCols();
+    U.$("#grpTabs").innerHTML = GROUPS.map(([k, nm, cols]) => `<button type="button" role="tab" data-g="${k}" aria-selected="${k === st.group}">${nm}（${cols.length}）</button>`).join("");
+    U.$$("[data-g]", U.$("#grpTabs")).forEach(b => b.addEventListener("click", () => { st.group = b.getAttribute("data-g"); renderS33(); }));
+    const list = orderedReps(p);
+    const head = `<tr><th class="l">担当者</th>${COLS.map(c => M.metricById[c] ? `<th class="sortable" data-c="${c}" title="押すとこの列で並べ替え、グラフの指標も切り替えます" style="${c === st.metric ? "color:var(--select)" : ""}">${M.metricLabel(c)}${st.sortCol === c ? (st.sortDir < 0 ? " ▼" : " ▲") : ""}<br><span class="note">実績／目標</span></th>` : `<th>${noItemLabel(c)}<br><span class="note">原本に項目なし</span></th>`).join("")}<th class="l">状態</th></tr>`;
+    const rows = list.map(r => `<tr class="clickable ${st.rep === r.id ? "sel" : ""}" data-r="${r.id}"><td class="l">${st.rep === r.id ? '<span class="selmark">選択中</span>' : ""}${r.name}</td>
+      ${COLS.map(c => M.metricById[c] ? `<td data-cell="${c}">${V(r.id, p, c, "A")}<span class="tgt">／</span>${V(r.id, p, c, "T")}</td>` : `<td data-cell="${c}"><span class="state none">項目なし</span></td>`).join("")}
+      <td class="l">${M.repHasMissing(r.id, p) ? '<span class="state">未入力・未取得あり</span>' : '<span class="note">—</span>'}</td></tr>`).join("");
+    const total = `<tr class="total" data-total="1"><td class="l">支店集計</td>${COLS.map(c => M.metricById[c] ? `<td data-cell="${c}">${VB(p, c, "A")}<span class="tgt">／</span>${VB(p, c, "T")}</td>` : `<td data-cell="${c}"><span class="state none">項目なし</span></td>`).join("")}<td class="l note">全員が値ありのときだけ合計</td></tr>`;
+    const el = U.$("#s33");
+    el.innerHTML = `<table class="tbl compact">${head}${rows}${total}</table><p class="note">グループを切り替えても、期間・管理対象・選択中の担当者・比較する指標はそのままです。列の見出しを押すと、その列で並べ替え、上のグラフもその指標に切り替わります。行を押すと担当者を選びます。${st.group === "KDI" ? "新規（KDI）は「新規客」（KPI-02）とは別の指標です。チャネル3項目の合計は計算しません。" : ""}${st.group === "PEXI" || st.group === "PSTK" ? "アンケートは原本に新規客のみのため「項目なし」です（0件ではありません）。" : ""}</p>`;
+    U.$$("th[data-c]", el).forEach(th => th.addEventListener("click", () => {
+      const c = th.getAttribute("data-c");
+      if (st.sortCol === c) st.sortDir = -st.sortDir; else { st.sortCol = c; st.sortDir = -1; }
+      st.metric = c; render();
+    }));
+    U.$$("tr[data-r]", el).forEach(tr => tr.addEventListener("click", e => { if (e.target.closest("[data-detail]")) return; selectRep(tr.getAttribute("data-r")); }));
+  }
+
+  // S3-3b 記録の状態（5人×選択週）。v0.2 追加。状態だけを短く出し、本文は S3-6
+  function renderS33b() {
+    const w = weekOfAction(), list = reps();
+    const recs = list.map(r => ({ r, a: M.action(r.id, w) }));
+    const has = (a, k) => !!(a && a.status === "VALUE" && a[k] != null && a[k] !== "");
+    const nIssue = recs.filter(x => has(x.a, "issue")).length, nAct = recs.filter(x => has(x.a, "action")).length;
+    const nMgr = recs.filter(x => x.a && x.a.mgrStatus === "VALUE" && x.a.mgr).length;
+    const NE = '<span class="state">未入力</span>';
+    const el = U.$("#s33b");
+    el.innerHTML = `<h2>記録の状態（週 ${w}） <span class="areaid">S3-3b</span> <span class="v02">v0.2追加</span> <span class="sub">本人の記入記録</span></h2>
+      <p class="note" id="s33bsum" style="margin:4px 0">課題 記入${nIssue}／${list.length}人 ・ アクション 記入${nAct}／${list.length}人 ・ MGR確認 確認済${nMgr}人／未入力${list.length - nMgr}人</p>
+      ${st.ptype === "month" ? `<div class="notice">${M.WEEKLY_NOTICE}（表示中：${w}）</div>` : ""}
+      <table class="tbl reclist"><tr><th class="l">担当者</th><th class="l">課題</th><th class="l">アクション</th><th class="l">コミット期限</th><th class="l">MGR確認</th><th class="l"></th></tr>
+      ${recs.map(({ r, a }) => `<tr class="clickable ${st.rep === r.id ? "sel" : ""}" data-rr="${r.id}"><td class="l">${st.rep === r.id ? '<span class="selmark">選択中</span>' : ""}${r.name}</td>
+        <td class="l">${has(a, "issue") ? '<span class="filled">記入あり</span>' : NE}</td>
+        <td class="l">${has(a, "action") ? '<span class="filled">記入あり</span>' : NE}</td>
+        <td class="l">${has(a, "due") ? U.esc(a.due) : NE}</td>
+        <td class="l">${a && a.mgrStatus === "VALUE" && a.mgr ? U.esc(a.mgr) : NE}</td>
+        <td class="l"><span class="btn">本文を見る</span></td></tr>`).join("")}</table>
+      <p class="note">「未入力」は記録がないことを示します。課題がない・支援が不要という意味ではありません。MGR確認は上司が記録を確認したという記録で、支援の実施・完了を示すものではありません。行を押すと、その人の詳細（S3-5）と課題・アクションの本文（S3-6）を表示します。</p>`;
+    U.$$("tr[data-rr]", el).forEach(tr => tr.addEventListener("click", () => {
+      st.rep = tr.getAttribute("data-rr"); render();
+      U.$("#s36").scrollIntoView({ behavior: "auto", block: "start" });
+    }));
+  }
+
+  // S3-8 今日の支援一覧（5人）。統合 v0.2 で4項目の一覧に組み直し。比較表と同じ5人・同じ並び・同じ選択
+  // 4項目：①担当者・データ状態 ②判断に使う2指標 ③数値から確認できる事実 ④今日の確認・支援内容
+  function renderS38() {
+    const p = st.period, list = orderedReps(p);
+    const orderNote = st.sortCol ? "比較表の並べ替え（" + M.metricLabel(st.sortCol) + (st.sortDir < 0 ? " ▼" : " ▲") + "）に合わせています" : "比較表と同じ支店内Noの順です";
+    const el = U.$("#s38");
+    const pairOpts = [["demo", "人ごとの参考割当（デモ。確認例は福岡店・W-04のみ）"]].concat(SD.PAIRS.map(x => [x.key, "全員同じ：" + M.metricLabel(x.a) + " × " + M.metricLabel(x.b) + "（" + x.ids.join("／") + "）"]));
+    el.innerHTML = `<h2>今日の支援一覧（${list.length}人） <span class="sub">${brName()}・${periodWord(p)}</span> <span class="areaid">S3-8</span> <span class="v20">統合v0.2で改良</span></h2>
+      <div class="cycle-strip" aria-label="継続支援の流れ"><span class="cy on">課題の発見<small>2指標・事実</small></span><span class="cy-ar">→</span><span class="cy on">指導・支援<small>確認例・選択</small></span><span class="cy-ar">→</span><span class="cy">実行<small>詳細で確認</small></span><span class="cy-ar">→</span><span class="cy">変化の確認<small>詳細で確認</small></span><span class="cy-ar">→</span><span class="cy">次の支援<small>管理職が判断</small></span></div>
+      <div class="s38-ctl"><label for="pairSel">並べる2指標</label><select class="ctl" id="pairSel">${pairOpts.map(([k, nm]) => `<option value="${k}" ${k === st.pairMode ? "selected" : ""}>${U.esc(nm)}</option>`).join("")}</select>
+        <span class="note">候補はこうちゃん v0.3「棚A」（既存の数値を並べて比較できる候補）です。正式な支援推薦の候補ではありません。並びは資料の順で、優先順位ではありません。</span></div>
+      <div class="legend2"><span>${FACT_TAG} 原本の数値をそのまま比べた内容（原因・評価は含みません）</span><span>${EX_TAG} 画面確認用に人が書いた参考例（AIの提案・承認済みの支援ではありません）</span></div>
+      <table class="tbl suplist2" id="s38tbl"><colgroup><col class="c1"><col class="c2"><col class="c3"><col class="c4"></colgroup>
+        <tr><th class="l">① 担当者・データ状態</th><th class="l">② 判断に使う2指標（${periodWord(p)}）<br><span class="note">実績・目標・入力状態</span></th>
+        <th class="l">③ 数値から確認できる事実</th><th class="l">④ 今日の確認・支援内容</th></tr>
+      ${list.map(r => {
+        const k = supOf(r.id), pair = pairOf(r.id), ex = exampleOf(r.id);
+        const isSel = st.rep === r.id, isOpen = isSel && st.panel;
+        const missing = M.repHasMissing(r.id, p);
+        let c2, c3, c4;
+        if (!pair) {
+          c2 = `<span class="state none">組み合わせ未設定</span><div class="line note">上の「並べる2指標」で全員同じ組み合わせを選べます</div>`;
+          c3 = `<span class="state none">内容未設定</span>`;
+        } else {
+          c2 = metricLine(r.id, pair.a, p) + metricLine(r.id, pair.b, p) +
+            `<div class="line note">棚A：${pair.ids.join("／")}（条件未承認）${st.pairMode === "demo" ? "・デモ用の固定割当" : ""}</div>`;
+          c3 = `<div class="factbox">${FACT_TAG}<span class="ftxt">${U.esc(factText(r.id, pair, p))}</span></div>`;
+        }
+        if (ex) {
+          c4 = `<div class="exbox">${EX_TAG}<div class="extxt">${U.esc(ex.check)}</div><div class="line note">候補 ${ex.cand} の支援案（資料記載）を確認行動の1文に言い換えたもの</div></div>`;
+        } else {
+          c4 = `<div class="unsetbox"><span class="state none">内容未設定</span><div class="line">${U.esc(exampleUnset(r.id))}</div></div>`;
+        }
+        c4 += `<div class="selnote">${selLine(r.id)}</div>`;
+        return `<tr class="clickable ${isSel ? "sel" : ""} ${isOpen ? "open" : ""}" data-sr="${r.id}">
+          <td class="l"><div class="sname">${isSel ? '<span class="selmark">選択中</span>' : ""}${r.name}</div>
+            <div class="line">${missing ? '<span class="state">この期間に未入力・未取得あり</span>' : '<span class="note">この期間の実績に未入力・未取得なし</span>'}</div>
+            <div class="line">${aiBadge(k)}</div>
+            <button type="button" class="btn ${isOpen ? "" : "btn-primary"} btn-detail" data-open="${r.id}">${isOpen ? "詳細を表示中" : "詳細 ›"}</button></td>
+          <td class="l">${c2}</td><td class="l">${c3}</td><td class="l">${c4}</td></tr>`;
+      }).join("")}</table>
+      <p class="note">並び：${orderNote}。並びは評価順位・支援の優先順位ではありません。③は実績と目標の向き（上回る・下回る・同数）だけを書き、差の件数・率・原因は書きません。2つの数値は別々の集計で、同じお客様・案件とは限りません。④は承認済みのAI判断ではありません。行または「詳細 ›」を押すと、右側に根拠と継続支援の流れ（S3-9）を開きます。</p>`;
+    U.$("#pairSel").addEventListener("change", e => { st.pairMode = e.target.value; render(); });
+    U.$$("tr[data-sr]", el).forEach(tr => tr.addEventListener("click", e => { if (e.target.closest("[data-detail]") || e.target.closest("select")) return; openPanel(tr.getAttribute("data-sr")); }));
+    U.$$("[data-open]", el).forEach(b => b.addEventListener("click", e => { e.stopPropagation(); openPanel(b.getAttribute("data-open")); }));
+  }
+
+  function renderS34() {
+    const p = st.period;
+    U.$("#s34sub").textContent = brName() + "・" + p + "・実績（合算しない）";
+    Charts.bar(U.$("#s34chart"), {
+      categories: reps().map(r => ({ id: r.id, label: r.name })), unit: "件", height: 230, selectedId: st.rep,
+      series: HOT4.map((m, i) => ({ name: M.metricLabel(m), kind: "actual", color: HOTC[i], values: reps().map(r => U.pt(M.cell(r.id, p, m, "A"))) })),
+      onSelect: selectRep, title: "担当者別HOT"
+    });
+    U.$("#s34tbl").innerHTML = `<table class="tbl"><tr><th class="l">担当者</th>${HOT4.map(m => `<th>${M.metricLabel(m)}</th>`).join("")}</tr>
+      ${reps().map(r => `<tr class="clickable ${st.rep === r.id ? "sel" : ""}" data-r="${r.id}"><td class="l">${r.name}</td>${HOT4.map(m => `<td>${V(r.id, p, m, "A")}</td>`).join("")}</tr>`).join("")}</table>`;
+    U.$$("tr[data-r]", U.$("#s34tbl")).forEach(tr => tr.addEventListener("click", e => { if (e.target.closest("[data-detail]")) return; selectRep(tr.getAttribute("data-r")); }));
+    U.$("#s34note").textContent = M.HOT_NOTE + "。4項目は意味が違うため、足し合わせません。HOT商談数（KPI-05）は別の指標です。" + (st.ptype === "month" ? "HOT手持ち（週初）の月次は定義確認中です。" : "");
+  }
+
+  // S3-5 の中身（推移・商談プロセス・顧客接点）。S3-5 と S3-9 の「追加で見る数値情報」で同じものを使う
+  function detailBody(r) {
+    const p = st.period, w = weekOfAction();
+    const procRows = PROC.map(([nm, pid]) => `<tr><td class="l">${nm}</td>${SEG.map(([sc]) => `<td>${M.metricById[pid + "-" + sc] ? V(r.id, w, pid + "-" + sc, "A") : '<span class="state none">項目なし</span>'}</td>`).join("")}</tr>`).join("");
+    const list = st.ptype === "week" ? M.weeks : M.months, m = st.metric;
+    return `<div class="grid g-7-5" style="margin-top:4px">
+        <div><div data-chart="1"></div><div class="tblwrap"><table class="tbl"><tr><th class="l"></th>${list.map(x => `<th>${x}</th>`).join("")}</tr>
+          <tr><td class="l">実績</td>${list.map(x => `<td>${V(r.id, x, m, "A")}</td>`).join("")}</tr>
+          <tr><td class="l">目標</td>${list.map(x => `<td>${V(r.id, x, m, "T")}</td>`).join("")}</tr></table></div></div>
+        <div>
+          <h3 style="font-size:13px">商談プロセス（週 ${w}・実績）</h3>${st.ptype === "month" ? `<div class="notice">${M.WEEKLY_NOTICE}</div>` : ""}
+          <table class="tbl"><tr><th class="l"></th>${SEG.map(s => `<th>${s[1]}</th>`).join("")}</tr>${procRows}</table>
+          <p class="note">アンケートは原本に新規客のみ（既納・ストックは項目なし）。段階の流れではありません。</p>
+          <h3 style="font-size:13px;margin-top:8px">顧客接点とチャネル（${p}・実績／目標）</h3>
+          <table class="tbl">${["KDI-01", "KDI-02", "KDI-03", "KDI-04", "KDI-05", "KDI-06"].map(k => `<tr><td class="l">${M.metricLabel(k)}</td><td>${V(r.id, p, k, "A")}</td><td>${V(r.id, p, k, "T")}</td></tr>`).join("")}</table>
+          <p class="note">内訳の合計は顧客接点数と一致しない場合があります（合計・構成比は計算しません）。</p>
+        </div></div>`;
+  }
+  function drawDetailChart(el, r) {
+    const list = st.ptype === "week" ? M.weeks : M.months, m = st.metric, p = st.period;
+    Charts.line(el, {
+      categories: list, unit: "件", height: 200, selectedIndex: list.indexOf(p),
+      series: [{ name: r.name + " " + M.metricLabel(m) + " 実績", style: "main", color: Charts.COLORS.actual, values: list.map(x => U.pt(M.cell(r.id, x, m, "A"))) }],
+      onSelect: i => { st.period = list[i]; if (st.ptype === "week") st.lastWeek = st.period; else st.lastMonth = st.period; render(); }
+    });
+  }
+
+  function renderS35() {
+    const el = U.$("#s35");
+    if (!st.rep) { el.innerHTML = `<h2>選択した担当者の詳細 <span class="areaid">S3-5</span></h2><p class="note" style="margin-top:6px">担当者比較のグラフ・表で担当者を選ぶと、その人の推移・プロセス・チャネルを表示します。</p>`; return; }
+    const r = M.repById[st.rep], m = st.metric;
+    const list = st.ptype === "week" ? M.weeks : M.months;
+    el.innerHTML = `<h2>選択した担当者の詳細：${r.name} <span class="sub">${M.metricLabel(m)}の推移（${list[0]}〜${list[list.length - 1]}）</span> <span class="areaid">S3-5</span></h2>` + detailBody(r);
+    const c = U.$("[data-chart]", el); c.id = "s35chart";
+    drawDetailChart(c, r);
+  }
+
+  function renderS36() {
+    const el = U.$("#s36");
+    if (!st.rep) { el.innerHTML = `<h2>課題・アクションの時系列 <span class="areaid">S3-6</span></h2><p class="note" style="margin-top:6px">担当者を選ぶと、W-01〜W-05 の課題・アクション・期限・MGR確認を表示します。</p>`; return; }
+    const r = M.repById[st.rep], m = st.metric, w = weekOfAction();
+    el.innerHTML = `<h2>課題・アクションの時系列：${r.name}（W-01〜W-05） <span class="areaid">S3-6</span> <span class="sub">本人の記入記録。管理職の支援履歴は右側の詳細（S3-9）に分けて表示します</span></h2>
+      ${st.ptype === "month" ? `<div class="notice">${M.WEEKLY_NOTICE}</div>` : ""}
+      <div class="tblwrap"><table class="tbl"><tr><th class="l">週</th><th class="l">記録</th><th class="l">課題（数字ベースで）</th><th class="l">今週アクション</th><th class="l">コミット期限</th><th class="l">MGR確認</th><th>同じ週の${M.metricLabel(m)}<br><span class="note">実績／目標（ヘッダで選択中の指標）</span></th></tr>
+      ${M.weeks.map(x => { const a = M.action(r.id, x); const ok = a && a.status === "VALUE";
+        return `<tr class="${x === w ? "sel" : ""}"><td class="l">${x === w ? '<span class="selmark">選択中</span>' : ""}${x}</td>
+          <td class="l">${ok ? "記入あり" : '<span class="state">未入力</span>'}</td>
+          <td class="l" style="white-space:normal">${ok ? U.esc(a.issue) : ""}</td><td class="l" style="white-space:normal">${ok ? U.esc(a.action) : ""}</td>
+          <td class="l">${ok ? U.esc(a.due) : ""}</td><td class="l">${ok ? (a.mgr ? U.esc(a.mgr) : '<span class="state">未入力</span>') : ""}</td>
+          <td>${V(r.id, x, m, "A")}<span class="tgt">／</span>${V(r.id, x, m, "T")}</td></tr>`; }).join("")}</table></div>
+      <p class="note">課題の文章から関連する指標は推定しません。隣の件数はヘッダで選んだ指標です。MGR確認の入力はこのモックではできません（B）。差の件数・支援の効果は計算しません。</p>`;
+  }
+
+  // ===== S3-9 選択した担当者の支援詳細（右側パネル）。統合 v0.2 で組み直し =====
+  // 一覧（S3-8）の4項目は再掲しない。表示順：
+  // A 確認例の根拠：1 仮説と補足根拠 → 2 他に該当する可能性のある候補 → 3 候補の出典・ID・版・承認状態 → 4 追加で必要なデータ → 5 声かけ例
+  // B 継続支援の流れ：6 前回と今回（①AI提案 ②管理職の選択 ③実施 ④本人の行動 ⑤KPI/KDI ⑥営業成果）→ 7 今日の支援方法の選択（デモ）
+  // C 追加で見る数値情報（初期は閉じている）
+  function ownBlock(rep) {
+    const s = sel[rep], on = s.choice === "own";
+    return `<button type="button" class="choice ${on ? "is-selected" : ""}" aria-pressed="${on}" aria-expanded="${s.ownOpen}" data-choice="own-toggle">
+        <div class="ttl">管理職独自の方法<span class="selected-tag">✓ デモ上で選択中</span></div>
+        <div class="body">${on ? "入力した方法（画面内の表示だけです。保存されません）" : "押すと入力欄が開きます"}</div>
+        ${on && s.ownText ? `<div class="owntext" id="ownText">${U.esc(s.ownText)}</div>` : ""}</button>
+      <div class="ownform ${s.ownOpen ? "is-open" : ""}">
+        <textarea id="ownInput" aria-label="管理職独自の方法を入力" placeholder="例：自分で考えた支援方法（デモ。保存・送信はされません）">${U.esc(s.ownDraft)}</textarea>
+        <div class="actions"><button type="button" class="btn btn-primary" id="ownSelect" ${s.ownDraft.trim() ? "" : "disabled"}>デモ上で選択</button>
+          <button type="button" class="btn" id="ownClose">入力欄を閉じる</button><span class="note">画面内の表示だけです。保存・送信はしません</span></div>
+      </div>`;
+  }
+  // 2指標の値を短く（前回・今回の表と他の候補の表で使う）
+  const pairVals = (rep, pair, x) => [pair.a, pair.b].map(id =>
+    `<div class="pv"><span class="pv-n">${U.esc(M.metricLabel(id))}</span> ${V(rep, x, id, "A")}<span class="tgt">／目標 </span>${V(rep, x, id, "T")}</div>`).join("");
+  // 本人の記入記録（週次）。月を選んでいるときは週次の記録を月に結びつけない
+  function selfRecord(rep, x) {
+    if (!x) return '<span class="state none">表示対象なし</span>';
+    if (!x.startsWith("W")) return `<span class="note">${M.WEEKLY_NOTICE}。月の欄には表示しません</span>`;
+    const a = M.action(rep, x);
+    if (!(a && a.status === "VALUE")) return '<span class="state">未入力</span> <span class="note">（本人の記入なし）</span>';
+    return `<div class="selfrec"><div><span class="pill">アクション</span> ${U.esc(a.action)}</div>
+      <div><span class="pill">実行状況</span> ${a.execution ? U.esc(a.execution) : '<span class="state">未入力</span>'}${a.supportReq ? ` <span class="pill">支援希望</span> ${U.esc(a.supportReq)}` : ""}</div>
+      <div class="note">本人の記入記録（KPIサンプル v0.4）</div></div>`;
+  }
+  const pillUnrec = '<span class="pill pill-unrec">未記録</span>';
+  function histPrev(rep, prev) {
+    // 前の期間の管理職側の記録。初期は記録なし。架空サンプルは福岡店・W-03 だけ
+    const H = SD.HISTORY_SAMPLE;
+    const h = st.histMode === "sample" && st.br === SD.DEMO.branch && prev === H.period ? H.rows[rep] : null;
+    if (!h) return { method: pillUnrec, done: pillUnrec, sample: false };
+    const dl = SD.DONE_LABEL[h.done];
+    return {
+      method: h.methodState === "rec" ? `<span class="sample-tag">架空サンプル</span> ${U.esc(h.method)}` : `<span class="sample-tag">架空サンプル</span> ${pillUnrec}`,
+      done: `<span class="sample-tag">架空サンプル</span> <span class="pill pill-${h.done}">${dl[0]}</span> <span class="note">${U.esc(dl[1])}</span>`,
+      sample: true };
+  }
+
+  function renderPanel() {
+    const sp = U.$("#sp");
+    document.body.classList.toggle("sp-open", !!(st.panel && st.rep));
+    if (!st.panel || !st.rep) { sp.innerHTML = ""; return; }
+    const r = M.repById[st.rep], p = st.period, k = supOf(r.id), S = SUP[k], s = sel[r.id];
+    const pair = pairOf(r.id), ex = exampleOf(r.id), d = st.pairMode === "demo" ? demoRow(r.id) : null;
+    const prev = M.prevPeriod(p), unit = p.startsWith("W") ? "週" : "月";
+    const hp = histPrev(r.id, prev);
+    const others = pair ? SD.PAIRS.filter(x => x.key !== pair.key) : SD.PAIRS;
+    const nsMsg = msg => `<p class="unset"><span class="state none">内容未設定</span> ${msg}</p>`;
+
+    // A-1 仮説と補足根拠
+    const secHypo = ex
+      ? `<div class="hypo"><span class="hypo-tag">仮説・未確認（デモ用）</span> ${U.esc(ex.hypo)}<div class="note">数値からは原因は分かりません。本人との確認で確かめる内容です。</div></div>
+         <dl class="kv"><dt>補足根拠</dt><dd>${U.esc(pair.data)} 2つの数値は別々の集計で、同じお客様・案件とは限りません。</dd></dl>`
+      : nsMsg(U.esc(exampleUnset(r.id)) + (pair ? "" : ""))
+        + (pair ? `<dl class="kv"><dt>補足根拠</dt><dd>${U.esc(pair.data)} 2つの数値は別々の集計で、同じお客様・案件とは限りません。</dd></dl>` : "");
+    // A-2 他に該当する可能性のある候補（該当判定はしない。数値を並べるだけ）
+    const secOthers = `<p class="note" style="margin:0 0 4px">棚Aの他の組み合わせを、${periodWord(p)}の数値で並べています。条件が未承認のため、該当するかどうかは判定していません。並びは資料の順で、優先順位ではありません。</p>
+      <table class="tbl othertbl" id="spOthers"><tr><th class="l">候補</th><th class="l">${periodWord(p)}の実績／目標</th></tr>
+      ${others.map(x => `<tr data-oc="${x.key}"><td class="l">${x.ids.join("／")}</td><td class="l">${pairVals(r.id, x, p)}</td></tr>`).join("")}</table>`;
+    // A-3 出典・ID・版・承認状態
+    const secSrc = pair ? `<dl class="kv" id="spSrc">
+        <dt>候補ID</dt><dd>${pair.ids.join("／")}${ex ? `（確認例は ${ex.cand} の支援案から）` : ""}</dd>
+        <dt>条件案</dt><dd>${U.esc(pair.cond)}</dd>
+        ${ex ? `<dt>支援案の原文</dt><dd>${U.esc(SD.SUPPORT_SRC[ex.cand] || "")}</dd>` : ""}
+        <dt>出典・版</dt><dd>営業判断ソフト\\${U.esc(SD.SRC.v03)}（v0.3／2026-10-20）7.2節「棚A」・3章<br>候補系列：営業判断ソフト\\${U.esc(SD.SRC.integrated)}（v0.2／2026-10-16）</dd>
+        <dt>営業実務レビュー</dt><dd>${U.esc(pair.review)}（かーさん v0.1／2026-10-16。採用判断ではありません）</dd>
+        <dt>承認状態</dt><dd><span class="pill pill-unapp">未承認</span> 正式なAI判断ルール・推薦基準ではありません</dd>
+        <dt>この画面での扱い</dt><dd>${st.pairMode === "demo" ? "画面確認用に人が固定で割り当てた組み合わせです（判定・優先順位の結果ではありません）" : "上の「並べる2指標」で全員に同じ組み合わせを並べています（管理職の表示選択）"}</dd></dl>`
+      : nsMsg("組み合わせが割り当てられていません。");
+    // A-4 追加で必要なデータ
+    const secNeed = pair ? `<p class="needtxt" id="spNeed">${U.esc(pair.need)}</p>` : nsMsg("組み合わせが割り当てられていません。");
+    // A-5 声かけ例
+    const secTalk = ex
+      ? `<div class="talkbox"><div class="label">${EX_TAG.replace("確認例", "声かけ例")}</div><div class="talk">${U.esc(ex.talk)}</div>
+          <div class="note">参考表現です。送信するメッセージではありません。このまま使う必要もありません。</div></div>`
+      : nsMsg("確認例がないため、声かけ例もありません。");
+
+    // B-6 前回と今回
+    const cellPrev = html => prev ? html : '<span class="state none">表示対象なし</span>';
+    const rows6 = [
+      ["① AI提案", cellPrev('<span class="pill pill-unapp">未承認・未実装</span>'), '<span class="pill pill-unapp">未承認・未実装</span> <span class="note">' + S.label + '</span>'],
+      ["② 管理職の選択", cellPrev(hp.method), selLine(r.id) + ' <span class="note">（画面内のデモ）</span>'],
+      ["③ 支援の実施", cellPrev(hp.done), pillUnrec + ' <span class="note">選択しても「実施」にはなりません</span>'],
+      ["④ 本人の行動", selfRecord(r.id, prev), selfRecord(r.id, p)],
+      ["⑤ KPI/KDIの数値", pair ? cellPrev(pairVals(r.id, pair, prev)) : '<span class="state none">組み合わせ未設定</span>', pair ? pairVals(r.id, pair, p) : '<span class="state none">組み合わせ未設定</span>'],
+      ["⑥ 営業成果", '<span class="state none">定義未整備</span>', '<span class="state none">定義未整備</span>']
+    ];
+    const secFlow = `<div class="cycle-strip small"><span class="cy">課題の発見</span><span class="cy-ar">→</span><span class="cy">指導・支援</span><span class="cy-ar">→</span><span class="cy">実行</span><span class="cy-ar">→</span><span class="cy">変化の確認</span><span class="cy-ar">→</span><span class="cy">次の支援</span></div>
+      <div class="tblwrap"><table class="tbl flowtbl" id="spFlow"><colgroup><col style="width:24%"><col style="width:38%"><col style="width:38%"></colgroup><tr><th class="l">記録の種類</th><th class="l">前の${unit}${prev ? "（" + prev + "）" : ""}</th><th class="l">今回の${unit}（${p}）</th></tr>
+        ${rows6.map(([h, a, b]) => `<tr data-flow="${h.slice(0, 1)}"><td class="l rowh">${h}</td><td class="l">${a}</td><td class="l">${b}</td></tr>`).join("")}</table></div>
+      ${hp.sample ? '<p class="notice">前の週の②③は、継続支援の流れを見せるための架空サンプルです（実績ではありません）。①④⑤はサンプル原本の値・記録です。</p>' : ""}
+      <p class="note">「未記録」は記録がない状態、「未実施」は実施しなかったと記録された状態で、別のものです。⑤は同じ指標・同じ期間の種類（${unit}）だけを並べ、差の件数は計算しません。数値の変化を支援の効果・原因とは扱いません。⑥ 営業成果（売上・粗利益・販売台数など）はサンプルにデータがなく、定義も未整備です。</p>
+      <div class="nextbox"><b>次の支援</b>：この流れを見て管理職が決めます。前回の内容から次の支援方法を自動で変えることはしません。</div>`;
+    // B-7 今日の支援方法の選択（デモ）
+    const secChoose = `<div class="choices">
+        ${ex ? `<button type="button" class="choice ${s.choice === "ex" ? "is-selected" : ""}" aria-pressed="${s.choice === "ex"}" data-choice="ex">
+          <div class="ttl">確認例を使う ${EX_TAG}<span class="selected-tag">✓ デモ上で選択中</span></div>
+          <div class="body">一覧④の確認例（候補 ${ex.cand}）</div></button>`
+          : `<div class="nochoice" data-test="no-example">${S.cand ? "確認例がないため、選べるのは管理職独自の方法だけです。" : S.mark + " " + S.label + "：" + S.panel}</div>`}
+        ${ownBlock(r.id)}</div>
+      <div class="selstate" id="spSelstate"><div>${selLine(r.id)}</div>
+        <div>今日の実施状態：${pillUnrec} <span class="note">選択しても「実施」にはなりません。送信・保存もしません</span></div>
+        ${s.choice ? '<div><button type="button" class="btn" id="spClear">選択を外す</button></div>' : ""}</div>`;
+
+    sp.innerHTML = `<div class="sp-head">
+        <button type="button" class="btn" id="spBack">‹ 一覧へ戻る</button>
+        <h2>${r.name}</h2>${aiBadge(k)}<span class="spacer"></span><span class="areaid">S3-9</span><span class="demo-tag">架空データ</span>
+        <button type="button" class="btn" id="spClose" aria-label="閉じる">×</button></div>
+      <div class="sp-inner">
+        <p class="sp-lead" id="spLead">${pair ? U.esc(M.metricLabel(pair.a)) + " × " + U.esc(M.metricLabel(pair.b)) + "・" + periodWord(p) : "組み合わせ未設定・" + periodWord(p)}　<span class="note">2指標・事実・確認例は左の一覧（S3-8）にあります。ここでは根拠と継続支援の流れを確認します。</span></p>
+        <h3 class="sp-grp">A　確認例の根拠</h3>
+        <section class="sp-sec" data-sec="1"><h3><span class="no">1</span>仮説と補足根拠</h3>${secHypo}</section>
+        <section class="sp-sec" data-sec="2"><h3><span class="no">2</span>他に該当する可能性のある候補</h3>${secOthers}</section>
+        <section class="sp-sec" data-sec="3"><h3><span class="no">3</span>候補の出典・ID・版・承認状態</h3>${secSrc}</section>
+        <section class="sp-sec" data-sec="4"><h3><span class="no">4</span>追加で必要なデータ</h3>${secNeed}</section>
+        <section class="sp-sec" data-sec="5"><h3><span class="no">5</span>声かけ例</h3>${secTalk}</section>
+        <h3 class="sp-grp">B　継続支援の流れ</h3>
+        <section class="sp-sec" data-sec="6"><h3><span class="no">6</span>前回と今回 <span class="note">AI提案・管理職の選択・実施・本人の行動・数値・成果を分けて記録します</span></h3>${secFlow}</section>
+        <section class="sp-sec" data-sec="7"><h3><span class="no">7</span>今日の支援方法の選択（デモ） <span class="note">押すと「デモ上の選択」だけが変わります。選択は必須ではありません</span></h3>${secChoose}</section>
+        <h3 class="sp-grp">C　追加で見る数値情報</h3>
+        <section class="sp-sec" data-sec="8"><details class="more" id="spMore" ${st.moreOpen ? "open" : ""}><summary>推移・商談プロセス・顧客接点（ヘッダで選択中の指標）</summary>
+          <p class="note" style="margin:2px 0 0">画面下の「選択した担当者の詳細（S3-5）」と同じ内容です。</p>
+          <div id="spMoreBody">${st.moreOpen ? detailBody(r) : ""}</div></details></section>
+      </div>`;
+    if (st.moreOpen) drawDetailChart(U.$("[data-chart]", U.$("#spMoreBody")), r);
+    U.$("#spMore").addEventListener("toggle", e => { if (st.moreOpen !== e.target.open) { st.moreOpen = e.target.open; renderPanel(); } });
+    U.$("#spBack").addEventListener("click", closePanel);
+    U.$("#spClose").addEventListener("click", closePanel);
+    U.$$("[data-choice]", sp).forEach(b => b.addEventListener("click", () => {
+      const key = b.getAttribute("data-choice");
+      if (key === "own-toggle") { s.ownOpen = !s.ownOpen; if (s.ownOpen && !s.ownDraft) s.ownDraft = s.ownText; }
+      else { s.choice = key; s.ownOpen = false; }
+      rerenderSupport();
+      if (s.ownOpen) { const ta = U.$("#ownInput"); if (ta) ta.focus(); }
+    }));
+    const ta = U.$("#ownInput"), ob = U.$("#ownSelect");
+    if (ta) ta.addEventListener("input", () => { s.ownDraft = ta.value; ob.disabled = !ta.value.trim(); });
+    if (ob) ob.addEventListener("click", () => { const v = ta.value.trim(); if (!v) return; s.ownText = v; s.ownDraft = v; s.choice = "own"; s.ownOpen = false; rerenderSupport(); });
+    const oc = U.$("#ownClose"); if (oc) oc.addEventListener("click", () => { s.ownOpen = false; rerenderSupport(); });
+    const cl = U.$("#spClear"); if (cl) cl.addEventListener("click", () => { s.choice = null; rerenderSupport(); });
+  }
+  // 候補の選択は支援一覧とパネルだけを描き直す（KPIの表示は変えない）
+  function rerenderSupport() { const y = U.$("#sp").scrollTop; renderS38(); renderPanel(); U.$("#sp").scrollTop = y; }
+
+  // 確認用（画面テストから状態を読むためだけ。書き換えには使わない）
+  window.__supState = () => JSON.parse(JSON.stringify({ st, sel }));
+  render();
+})();
+</script>
+</body>
+</html>
